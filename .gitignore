@@ -38,3 +38,6 @@ next-env.d.ts
 # Data
 /data/commandes.json
 .env
+
+# Configuration locale de l'outil de prévisualisation (propre à chaque poste)
+/.claude/launch.json
