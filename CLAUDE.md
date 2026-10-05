@@ -14,6 +14,14 @@ npx tsc --noEmit # Type-check without emitting (no separate typecheck script exi
 
 There is no automated test suite (no Jest/Vitest/Playwright config, no `test` script).
 
+## Git workflow
+
+**Do not push after every change.** Every push to `main` triggers a Netlify deploy, and the
+free plan only has 300 credits per month. Commit locally, group related commits, and **wait
+for the owner's explicit confirmation before any `git push`**. When asked to commit, commit
+only; push only when told to ("pousse", "on pousse tout ensemble"). Mention how many commits
+are waiting to be pushed when reporting.
+
 Local dev requires a `.env.local` (gitignored). Without `NEXT_PUBLIC_SUPABASE_URL` /
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` set, the site still runs but falls back to the static
 sample data in `src/data/produits.json` (see below) — useful for UI work but does not
