@@ -83,6 +83,30 @@ courriels/domaine, pas `DIRECTION-VISUELLE.md`.
   variantes`). Ils sont visibles dans Netlify, Logs, Functions, `api/checkout`
   (recherche « Catalogue indisponible ») ; la réponse HTTP reste générique.
 
+### Fait le 3 décembre 2026 (commits locaux, pas encore poussés)
+Tâches suivies dans Odoo (colonnes « MToiCréations » pour Claude et
+« MToiCréations Mary » pour Marie, numérotées quand elles dépendent l'une de
+l'autre).
+- **Échappement HTML** des données client et catalogue dans les courriels
+  (`src/lib/html.ts`, `echapperHtml`) : `api/checkout`, `api/contact`,
+  `api/commandes/[id]`, `api/admin`.
+- **Formulaire de contact** : champ piège, validation serveur, 3 messages
+  par 10 minutes par IP, plus de courriel de confirmation envoyé à
+  l'adresse saisie.
+- **« Marquer payée »** : refusé pour une commande par carte en attente,
+  sauf confirmation explicite (409 `PAIEMENT_NON_CONFIRME`).
+- **`/api/admin` migré vers Supabase** : plus aucune route ne lit
+  `data/commandes.json`.
+- **Mot de passe admin** : comparaison en temps constant, 10 essais ratés
+  par 15 minutes par IP.
+- **Panier périmé** : la page panier vérifie prix et stock à l'ouverture
+  (`POST /api/panier/verifier`).
+- Plan du webhook rédigé : `PLAN-WEBHOOK-STRIPE.md`, en attente
+  d'approbation.
+- Non vérifié localement : tout ce qui lit Supabase (le `.env.local` pointe
+  vers une adresse Supabase factice). À vérifier après le push : tableau de
+  bord `/admin`, changement de statut, panier.
+
 ### Prochain point de reprise
 **Webhook Stripe** (plan rédigé, à confirmer avant de coder). Problème
 actuel : `/api/checkout` enregistre la commande avec le statut `payee` et
