@@ -1,15 +1,102 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/lib/store";
+import { ChangementPanier } from "@/types";
 import { formatPrice } from "@/lib/utils";
 import { enCents, fraisLivraisonCents, SEUIL_LIVRAISON_GRATUITE } from "@/lib/tarifs";
 import CartItemComponent from "@/components/CartItem";
 import Button from "@/components/Button";
 import { ShoppingBag, ArrowLeft, Trash2 } from "lucide-react";
 
+interface ProduitActuel {
+  id: string;
+  prix: number;
+  quantiteDisponible: number;
+  surCommande: boolean;
+}
+
 export default function PanierPage() {
-  const { items, clearCart, getTotal } = useCartStore();
+  const { items, clearCart, getTotal, appliquerChangements } = useCartStore();
+  const [avis, setAvis] = useState<string[]>([]);
+  const verifie = useRef(false);
+
+  // Le panier garde une copie des produits, prix inclus, sans date d'expiration.
+  // À l'ouverture, on le confronte au catalogue actuel (prix, retrait, stock).
+  // Si le catalogue ne répond pas, on ne touche à rien : /api/checkout tranchera.
+  useEffect(() => {
+    if (verifie.current || items.length === 0) return;
+    verifie.current = true;
+
+    const ids = Array.from(new Set(items.map((i) => i.produit.id)));
+    fetch("/api/panier/verifier", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { produits: ProduitActuel[] } | null) => {
+        if (!data) return;
+        const actuels = new Map(data.produits.map((p) => [p.id, p]));
+        const changements: ChangementPanier[] = [];
+        const quantites = new Map<string, number>();
+        const noms = new Map<string, string>();
+
+        for (const item of items) {
+          const id = item.produit.id;
+          noms.set(id, item.produit.nom);
+          quantites.set(id, (quantites.get(id) || 0) + item.quantite);
+        }
+
+        for (const [id, quantite] of Array.from(quantites.entries())) {
+          const nom = noms.get(id);
+          const p = actuels.get(id);
+          if (!p) {
+            changements.push({ produitId: id, type: "indisponible", message: `« ${nom} » n'est plus offert et a été retiré de ton panier.` });
+            continue;
+          }
+          const ancienPrix = items.find((i) => i.produit.id === id)!.produit.prix;
+          if (enCents(ancienPrix) !== enCents(p.prix)) {
+            changements.push({
+              produitId: id,
+              type: "prix",
+              nouveauPrix: p.prix,
+              message: `Le prix de « ${nom} » est passé de ${formatPrice(ancienPrix)} à ${formatPrice(p.prix)}.`,
+            });
+          }
+          if (!p.surCommande) {
+            if (p.quantiteDisponible <= 0) {
+              changements.push({ produitId: id, type: "epuise", message: `« ${nom} » n'est plus en stock et a été retiré de ton panier.` });
+            } else if (quantite > p.quantiteDisponible) {
+              changements.push({
+                produitId: id,
+                type: "stock_insuffisant",
+                quantiteMax: p.quantiteDisponible,
+                message: `Il ne reste que ${p.quantiteDisponible} exemplaire${p.quantiteDisponible > 1 ? "s" : ""} de « ${nom} » : la quantité a été ajustée.`,
+              });
+            }
+          }
+        }
+
+        if (changements.length > 0) {
+          appliquerChangements(changements);
+          setAvis(changements.map((c) => c.message));
+        }
+      })
+      .catch(() => {});
+  }, [items, appliquerChangements]);
+
+  const blocAvis = avis.length > 0 && (
+    <div role="status" className="mb-10 max-w-[65ch] border border-encre/10 bg-surface p-6">
+      <p className="mb-2 font-titre text-encre">Ton panier a été mis à jour</p>
+      <ul className="list-disc space-y-1 pl-5 text-[15px] leading-[1.6] text-encre/80">
+        {avis.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+    </div>
+  );
 
   const sousTotal = getTotal();
   const fraisLivraison = fraisLivraisonCents(enCents(sousTotal)) / 100;
@@ -19,6 +106,7 @@ export default function PanierPage() {
     return (
       <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-16">
+          {blocAvis}
           <div className="max-w-[65ch]">
             <ShoppingBag className="mb-6 h-12 w-12 text-encre/65" />
             <h1 className="mb-4 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
@@ -42,6 +130,8 @@ export default function PanierPage() {
         <h1 className="mb-10 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
           Ton panier
         </h1>
+
+        {blocAvis}
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-x-16">
           {/* Liste des articles */}

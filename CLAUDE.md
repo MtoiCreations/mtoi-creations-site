@@ -85,8 +85,14 @@ Interac flow (`POST /api/commandes`) was removed.
   stock); until then, abandoned payments leave a fake "payee" order.
 - `/api/commandes` (GET) and `/api/commandes/[id]` (GET, PATCH) serve the admin UI and require
   the admin bearer token.
-- `/api/admin/route.ts` is the **last route still reading `data/commandes.json` through
-  `fs`**, which is read-only/ephemeral on Netlify. Treat it as unmigrated.
+- `/api/admin/route.ts` (POST actions `login`, `getCommandes`, `updateStatut`, used by the
+  `/admin` dashboard) also goes through `src/lib/commandes.ts`; no route reads
+  `data/commandes.json` anymore.
+- Marking a card (`paiementStripe`) order `en_attente` → `payee` by hand is refused with 409
+  `PAIEMENT_NON_CONFIRME` unless the request sends `forcerPaiement: true`, which both admin
+  pages send only after a `window.confirm`. Applies to `/api/admin` and `/api/commandes/[id]`.
+- Any customer or catalogue value inserted into an email's HTML must go through
+  `echapperHtml` (`src/lib/html.ts`).
 
 ### Prices are computed server-side
 
@@ -125,8 +131,9 @@ if (!verifierAdmin(request)) {
 }
 ```
 The helper compares the `Authorization: Bearer <password>` header to `ADMIN_PASSWORD` and
-**denies access when `ADMIN_PASSWORD` is unset or empty**. Never re-implement the comparison
-inline. The `/admin` page stores the password client-side (`sessionStorage("adminAuth")`) after
+**denies access when `ADMIN_PASSWORD` is unset or empty**. It compares in constant time
+(SHA-256 + `timingSafeEqual`) and refuses an IP after 10 failures in 15 minutes (in memory, so
+per Netlify function instance). Never re-implement the comparison inline. The `/admin` page stores the password client-side (`sessionStorage("adminAuth")`) after
 login and attaches it to every request, including the `POST /api/settings` toggle.
 
 Admin pages use their own layout: `src/app/admin/layout.tsx` renders `AdminShell` (section
@@ -137,7 +144,9 @@ A login or logout inside a page must call `signalerChangementAuthAdmin()` from
 `src/lib/adminSession.ts` so the shell updates without a reload.
 
 Routes that are intentionally public: `GET /api/produits`, `GET /api/settings`,
-`POST /api/checkout`, `POST /api/contact`. Any new route must either call `verifierAdmin` or be
+`POST /api/checkout`, `POST /api/contact`, `POST /api/panier/verifier`. `/api/contact` has a
+honeypot field (`siteWeb`), server-side validation and a 3-per-10-minutes in-memory limit per
+IP, and no longer emails the address typed in the form. Any new route must either call `verifierAdmin` or be
 added to that list on purpose.
 
 ### Images
@@ -154,7 +163,9 @@ requires updating that allowlist. Static/manual product photos instead live unde
   no-ops out on the server via a `noopStorage` shim).
   It also exposes `appliquerChangements`, which resyncs the cart with the discrepancies
   returned by `/api/checkout` (409). The cart stores a full copy of each product, price
-  included, with no expiry, so a returning customer can hold stale prices.
+  included, with no expiry; `panier/page.tsx` resyncs it on open through
+  `POST /api/panier/verifier` (current price and stock from Supabase, no fallback; on 503 the
+  cart is left untouched and `/api/checkout` stays the arbiter).
 - The header logo is `src/components/AnimatedLogo.tsx` (used by `Header.tsx`); there is no
   intro-animation store anymore.
 
