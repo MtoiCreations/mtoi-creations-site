@@ -4,10 +4,65 @@ import { echapperHtml as e } from "@/lib/html";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Limitation de fréquence par adresse IP, en mémoire. Sur Netlify, chaque
+// instance de fonction a sa propre mémoire : c'est un frein, pas une garantie.
+const FENETRE_MS = 10 * 60 * 1000;
+const ENVOIS_MAX = 3;
+const envoisParIp = new Map<string, number[]>();
+
+function tropDEnvois(ip: string): boolean {
+  const maintenant = Date.now();
+  const recents = (envoisParIp.get(ip) || []).filter((t) => maintenant - t < FENETRE_MS);
+  if (recents.length >= ENVOIS_MAX) {
+    envoisParIp.set(ip, recents);
+    return true;
+  }
+  recents.push(maintenant);
+  envoisParIp.set(ip, recents);
+  if (envoisParIp.size > 5000) envoisParIp.clear();
+  return false;
+}
+
+function texte(valeur: unknown, max: number): string | undefined {
+  if (typeof valeur !== "string") return undefined;
+  const nettoye = valeur.trim();
+  return nettoye.length > 0 && nettoye.length <= max ? nettoye : undefined;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { nom, email, sujet, message } = body;
+    let body: Record<string, unknown>;
+    try {
+      const brut = await request.json();
+      body = brut && typeof brut === "object" ? brut : {};
+    } catch {
+      return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+    }
+
+    // Champ piège rempli : on répond comme si tout allait bien, sans rien envoyer.
+    if (typeof body.siteWeb === "string" && body.siteWeb.trim() !== "") {
+      return NextResponse.json({ success: true });
+    }
+
+    const nom = texte(body.nom, 100);
+    const email = texte(body.email, 200);
+    const sujet = texte(body.sujet, 50);
+    const message = texte(body.message, 5000);
+    if (!nom || !email || !EMAIL_VALIDE.test(email) || !sujet || !message) {
+      return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+    }
+
+    const ip = request.headers.get("x-nf-client-connection-ip")
+      || request.headers.get("x-forwarded-for")?.split(",")[0].trim()
+      || "inconnue";
+    if (tropDEnvois(ip)) {
+      return NextResponse.json(
+        { error: "Trop de messages envoyés. Réessaie dans quelques minutes." },
+        { status: 429 }
+      );
+    }
 
     const sujets: Record<string, string> = {
       question: "Question sur un produit",
@@ -49,6 +104,8 @@ export async function POST(request: NextRequest) {
       </html>
     `;
 
+    // Aucun courriel de confirmation n'est envoyé à l'adresse saisie : elle n'est
+    // pas vérifiée, et le formulaire pourrait servir à inonder une adresse tierce.
     if (process.env.RESEND_API_KEY) {
       await resend.emails.send({
         from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",
@@ -56,28 +113,6 @@ export async function POST(request: NextRequest) {
         replyTo: email,
         subject: `[Contact] ${sujets[sujet] || sujet} - ${nom}`,
         html: emailHtml,
-      });
-
-      await resend.emails.send({
-        from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",
-        to: email,
-        subject: "Nous avons bien reçu votre message - MToi Créations",
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <body style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1A1A1A; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #8B4557; margin: 0;">MToi Créations</h1>
-            </div>
-            <p>Bonjour ${e(nom)},</p>
-            <p>Merci de m'avoir contactée ! J'ai bien reçu votre message et je vous répondrai dans les plus brefs délais (généralement sous 24 à 48 heures).</p>
-            <p>À très bientôt !</p>
-            <p style="color: #6B6B6B; margin-top: 32px;">
-              <em>Créations artisanales faites avec soin et passion</em>
-            </p>
-          </body>
-          </html>
-        `,
       });
     }
 

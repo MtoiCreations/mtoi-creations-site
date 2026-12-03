@@ -14,6 +14,8 @@ export default function ContactPage() {
     email: "",
     sujet: "",
     message: "",
+    // Champ piège invisible : un humain le laisse vide, un robot le remplit.
+    siteWeb: "",
   });
 
   const handleChange = (
@@ -56,12 +58,16 @@ export default function ContactPage() {
         body: JSON.stringify(formData),
       });
 
+      if (response.status === 429) {
+        alert("Trop de messages envoyés. Réessaie dans quelques minutes.");
+        return;
+      }
       if (!response.ok) {
         throw new Error("Erreur lors de l'envoi du message");
       }
 
       setIsSuccess(true);
-      setFormData({ nom: "", email: "", sujet: "", message: "" });
+      setFormData({ nom: "", email: "", sujet: "", message: "", siteWeb: "" });
     } catch (error) {
       console.error("Erreur:", error);
       alert("Une erreur est survenue. Veuillez réessayer.");
@@ -105,6 +111,19 @@ export default function ContactPage() {
             <div className="lg:col-span-2">
               <div className="bg-white rounded-card p-8 shadow-soft">
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                    <label>
+                      Site web
+                      <input
+                        type="text"
+                        name="siteWeb"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={formData.siteWeb}
+                        onChange={handleChange}
+                      />
+                    </label>
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-primary mb-1">
