@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getCommandeById, mettreAJourStatut } from "@/lib/commandes";
 import { verifierAdmin } from "@/lib/adminAuth";
+import { echapperHtml as e } from "@/lib/html";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -62,7 +63,7 @@ export async function PATCH(
         emailSubject = `Paiement confirmé - Commande ${commande.numeroCommande}`;
         emailContent = `
           <h2>Paiement confirmé !</h2>
-          <p>Bonjour ${commande.client.prenom || commande.client.nom},</p>
+          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
           <p>Nous avons bien reçu votre paiement pour la commande <strong>${commande.numeroCommande}</strong>.</p>
           <p>Nous allons maintenant préparer votre commande avec soin. Vous recevrez un email lorsqu'elle sera expédiée.</p>
         `;
@@ -70,7 +71,7 @@ export async function PATCH(
         emailSubject = `Votre commande est en préparation - ${commande.numeroCommande}`;
         emailContent = `
           <h2>Votre commande est en cours de fabrication</h2>
-          <p>Bonjour ${commande.client.prenom || commande.client.nom},</p>
+          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
           <p>Bonne nouvelle ! Nous avons commencé la fabrication de votre commande <strong>${commande.numeroCommande}</strong>.</p>
           <p>Chaque pièce est faite à la main avec amour. Vous recevrez un email dès qu'elle sera prête à être expédiée.</p>
         `;
@@ -78,21 +79,21 @@ export async function PATCH(
         emailSubject = `Votre commande est en route ! - ${commande.numeroCommande}`;
         emailContent = `
           <h2>Votre commande a été expédiée !</h2>
-          <p>Bonjour ${commande.client.prenom || commande.client.nom},</p>
+          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
           <p>Excellente nouvelle ! Votre commande <strong>${commande.numeroCommande}</strong> est maintenant en route vers vous.</p>
-          ${commande.transporteur ? `<p><strong>Transporteur :</strong> ${commande.transporteur}</p>` : ""}
-          ${commande.numeroSuivi ? `<p><strong>Numéro de suivi :</strong> ${commande.numeroSuivi}</p>` : ""}
+          ${commande.transporteur ? `<p><strong>Transporteur :</strong> ${e(commande.transporteur)}</p>` : ""}
+          ${commande.numeroSuivi ? `<p><strong>Numéro de suivi :</strong> ${e(commande.numeroSuivi)}</p>` : ""}
           <p><strong>Adresse de livraison :</strong><br>
-          ${commande.client.nom}<br>
-          ${commande.client.adresse.ligne1}<br>
-          ${commande.client.adresse.ligne2 ? `${commande.client.adresse.ligne2}<br>` : ""}
-          ${commande.client.adresse.ville}, ${commande.client.adresse.province} ${commande.client.adresse.codePostal}</p>
+          ${e(commande.client.nom)}<br>
+          ${e(commande.client.adresse.ligne1)}<br>
+          ${commande.client.adresse.ligne2 ? `${e(commande.client.adresse.ligne2)}<br>` : ""}
+          ${e(commande.client.adresse.ville)}, ${e(commande.client.adresse.province)} ${e(commande.client.adresse.codePostal)}</p>
         `;
       } else if (statut === "livree") {
         emailSubject = `Commande livrée - ${commande.numeroCommande}`;
         emailContent = `
           <h2>Votre commande a été livrée !</h2>
-          <p>Bonjour ${commande.client.prenom || commande.client.nom},</p>
+          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
           <p>Votre commande <strong>${commande.numeroCommande}</strong> a été livrée.</p>
           <p>Nous espérons que vos créations vous plairont ! N'hésitez pas à nous laisser un avis.</p>
           <p>Merci d'avoir choisi MToi Créations.</p>

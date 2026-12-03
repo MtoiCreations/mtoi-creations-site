@@ -10,6 +10,7 @@ import {
 import { enCents, fraisLivraisonCents, QUANTITE_MAX, LIGNES_PANIER_MAX } from '@/lib/tarifs';
 import { CartItem as CartItemCommande, ChangementPanier } from '@/types';
 import { Resend } from 'resend';
+import { echapperHtml as e } from '@/lib/html';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -403,11 +404,11 @@ export async function POST(request: NextRequest) {
         (item) =>
           `<tr>
             <td style="padding: 12px; border-bottom: 1px solid #E8E0D8;">
-              ${item.produit.nom}
-              ${item.variante?.nom ? `<br><small style="color: #6B6B6B;">${item.variante.nom}</small>` : ""}
-              ${item.couleur ? `<br><small style="color: #6B6B6B;">Couleur: ${item.couleur}</small>` : ""}
-              ${item.taille ? `<br><small style="color: #6B6B6B;">Taille: ${item.taille}</small>` : ""}
-              ${item.accessoires.map((a) => `<br><small style="color: #6B6B6B;">${a.accessoire.nom}: ${a.variante.nom}</small>`).join("")}
+              ${e(item.produit.nom)}
+              ${item.variante?.nom ? `<br><small style="color: #6B6B6B;">${e(item.variante.nom)}</small>` : ""}
+              ${item.couleur ? `<br><small style="color: #6B6B6B;">Couleur: ${e(item.couleur)}</small>` : ""}
+              ${item.taille ? `<br><small style="color: #6B6B6B;">Taille: ${e(item.taille)}</small>` : ""}
+              ${item.accessoires.map((a) => `<br><small style="color: #6B6B6B;">${e(a.accessoire.nom)}: ${e(a.variante.nom)}</small>`).join("")}
             </td>
             <td style="padding: 12px; border-bottom: 1px solid #E8E0D8; text-align: center;">${item.quantite}</td>
             <td style="padding: 12px; border-bottom: 1px solid #E8E0D8; text-align: right;">${formatPrice(item.produit.prix * item.quantite)}</td>
@@ -476,9 +477,9 @@ export async function POST(request: NextRequest) {
         <div style="background: #FFF; border: 1px solid #E8E0D8; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
           <h3 style="margin-top: 0; color: #1A1A1A;">Adresse de livraison</h3>
           <p style="margin: 0;">
-            ${clientInfo.prenom} ${clientInfo.nom}<br>
-            ${clientInfo.adresse}<br>
-            ${clientInfo.ville}, ${clientInfo.province} ${clientInfo.codePostal}
+            ${e(clientInfo.prenom)} ${e(clientInfo.nom)}<br>
+            ${e(clientInfo.adresse)}<br>
+            ${e(clientInfo.ville)}, ${e(clientInfo.province)} ${e(clientInfo.codePostal)}
           </p>
         </div>
 
@@ -494,7 +495,7 @@ export async function POST(request: NextRequest) {
         ${note ? `
         <div style="background: #FFF; border: 1px solid #E8E0D8; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
           <h3 style="margin-top: 0; color: #1A1A1A;">Note</h3>
-          <p style="margin: 0; color: #6B6B6B;">${note}</p>
+          <p style="margin: 0; color: #6B6B6B;">${e(note)}</p>
         </div>
         ` : ""}
 
@@ -523,7 +524,7 @@ export async function POST(request: NextRequest) {
         subject: `Nouvelle commande payée ${numeroCommande}`,
         html: `<p>Nouvelle commande payée par carte !</p>
                <p>Numéro : ${numeroCommande}</p>
-               <p>Client : ${clientInfo.prenom} ${clientInfo.nom} (${clientInfo.email})</p>
+               <p>Client : ${e(clientInfo.prenom)} ${e(clientInfo.nom)} (${e(clientInfo.email)})</p>
                <p>Total : ${formatPrice(total)}</p>
                <p><a href="${process.env.NEXT_PUBLIC_SITE_URL}/admin/commandes">Voir les commandes</a></p>`,
       });
