@@ -117,7 +117,8 @@ export default function CommandesAdminPage() {
     newStatut: string,
     numeroSuivi?: string,
     transporteur?: string,
-    envoyerEmail: boolean = true
+    envoyerEmail: boolean = true,
+    forcerPaiement: boolean = false
   ) => {
     const token = sessionStorage.getItem("adminAuth");
     if (!token) {
@@ -138,6 +139,7 @@ export default function CommandesAdminPage() {
           numeroSuivi,
           transporteur,
           envoyerEmail,
+          forcerPaiement,
         }),
       });
 
@@ -148,6 +150,9 @@ export default function CommandesAdminPage() {
 
       if (response.ok) {
         await fetchCommandes(token);
+      } else {
+        const data = await response.json().catch(() => null);
+        alert(data?.error || "La mise à jour a échoué.");
       }
     } catch (error) {
       console.error("Erreur:", error);
@@ -384,7 +389,8 @@ function CommandeStatutForm({
     statut: string,
     numeroSuivi?: string,
     transporteur?: string,
-    envoyerEmail?: boolean
+    envoyerEmail?: boolean,
+    forcerPaiement?: boolean
   ) => void;
 }) {
   const [newStatut, setNewStatut] = useState(commande.statut);
@@ -466,9 +472,22 @@ function CommandeStatutForm({
           </label>
 
           <button
-            onClick={() =>
-              onUpdate(commande.id, newStatut, numeroSuivi, transporteur, envoyerEmail)
-            }
+            onClick={() => {
+              // Commande par carte encore en attente : le paiement n'est pas confirmé par Stripe.
+              const paiementNonConfirme =
+                newStatut === "payee" &&
+                commande.statut === "en_attente" &&
+                !!commande.paiementStripe;
+              if (
+                paiementNonConfirme &&
+                !window.confirm(
+                  "Stripe n'a pas confirmé le paiement de cette commande. Vérifie dans Stripe que l'argent a bien été reçu.\n\nMarquer quand même la commande comme payée ?"
+                )
+              ) {
+                return;
+              }
+              onUpdate(commande.id, newStatut, numeroSuivi, transporteur, envoyerEmail, paiementNonConfirme);
+            }}
             disabled={updating}
             className="px-4 py-2 bg-safran text-encre rounded-button font-medium hover:bg-safran/90 transition-colors disabled:opacity-50 flex items-center gap-2"
           >

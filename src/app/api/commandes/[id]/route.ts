@@ -40,7 +40,7 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { statut, numeroSuivi, transporteur, envoyerEmail } = body;
+    const { statut, numeroSuivi, transporteur, envoyerEmail, forcerPaiement } = body;
 
     const existante = await getCommandeById(id);
 
@@ -49,6 +49,24 @@ export async function PATCH(
     }
 
     const ancienStatut = existante.statut;
+
+    // Une commande par carte passe à « payée » quand Stripe confirme le paiement.
+    // La marquer payée à la main n'est permis qu'avec une confirmation explicite
+    // (par exemple si le paiement est visible dans Stripe mais que l'avis n'est pas arrivé).
+    if (
+      statut === "payee" &&
+      ancienStatut === "en_attente" &&
+      existante.paiementStripe &&
+      forcerPaiement !== true
+    ) {
+      return NextResponse.json(
+        {
+          code: "PAIEMENT_NON_CONFIRME",
+          error: "Le paiement par carte n'est pas confirmé par Stripe. Vérifie-le dans Stripe avant de marquer la commande payée.",
+        },
+        { status: 409 }
+      );
+    }
 
     const commande = await mettreAJourStatut(id, statut || existante.statut, {
       numeroSuivi,
