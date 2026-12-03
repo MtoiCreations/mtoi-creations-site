@@ -1,27 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { promises as fs } from "fs";
-import path from "path";
 import { verifierAdmin } from "@/lib/adminAuth";
+import { getCommandes, getCommandeById, mettreAJourStatut } from "@/lib/commandes";
+import { echapperHtml as e } from "@/lib/html";
+import { StatutCommande } from "@/types";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const COMMANDES_FILE = path.join(process.cwd(), "data", "commandes.json");
-
-async function getCommandes() {
-  try {
-    const data = await fs.readFile(COMMANDES_FILE, "utf-8");
-    return JSON.parse(data);
-  } catch {
-    return [];
-  }
-}
-
-async function saveCommandes(commandes: unknown[]) {
-  const dir = path.dirname(COMMANDES_FILE);
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(COMMANDES_FILE, JSON.stringify(commandes, null, 2));
-}
+const STATUTS: StatutCommande[] = [
+  "en_attente",
+  "payee",
+  "en_production",
+  "prete",
+  "expediee",
+  "livree",
+  "annulee",
+];
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-CA", {
@@ -49,20 +43,35 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "updateStatut") {
-      const { commandeId, nouveauStatut } = body;
+      const { commandeId, nouveauStatut, forcerPaiement } = body;
 
-      const commandes = await getCommandes();
-      const commandeIndex = commandes.findIndex((c: { id: string }) => c.id === commandeId);
+      if (typeof commandeId !== "string" || !STATUTS.includes(nouveauStatut)) {
+        return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+      }
 
-      if (commandeIndex === -1) {
+      const existante = await getCommandeById(commandeId);
+      if (!existante) {
         return NextResponse.json({ error: "Commande non trouvée" }, { status: 404 });
       }
 
-      const commande = commandes[commandeIndex];
-      commande.statut = nouveauStatut;
-      commande.dateModification = new Date().toISOString();
+      // Même règle que PATCH /api/commandes/[id] : une commande par carte passe à
+      // « payée » quand Stripe confirme le paiement, sauf confirmation explicite.
+      if (
+        nouveauStatut === "payee" &&
+        existante.statut === "en_attente" &&
+        existante.paiementStripe &&
+        forcerPaiement !== true
+      ) {
+        return NextResponse.json(
+          {
+            code: "PAIEMENT_NON_CONFIRME",
+            error: "Le paiement par carte n'est pas confirmé par Stripe. Vérifie-le dans Stripe avant de marquer la commande payée.",
+          },
+          { status: 409 }
+        );
+      }
 
-      await saveCommandes(commandes);
+      const commande = await mettreAJourStatut(commandeId, nouveauStatut);
 
       if (nouveauStatut === "payee" && process.env.RESEND_API_KEY) {
         await resend.emails.send({
@@ -81,7 +90,7 @@ export async function POST(request: NextRequest) {
                 <h2 style="color: #065F46; margin: 0;">Paiement reçu !</h2>
               </div>
 
-              <p>Bonjour ${commande.client.nom},</p>
+              <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
 
               <p>J'ai bien reçu votre paiement pour la commande <strong>${commande.numeroCommande}</strong>.</p>
 
@@ -92,8 +101,8 @@ export async function POST(request: NextRequest) {
                 <p><strong>Commande :</strong> ${commande.numeroCommande}</p>
                 <p><strong>Total payé :</strong> ${formatPrice(commande.total)}</p>
                 <p style="margin-bottom: 0;"><strong>Livraison à :</strong><br>
-                  ${commande.client.adresse.ligne1}<br>
-                  ${commande.client.adresse.ville}, ${commande.client.adresse.province} ${commande.client.adresse.codePostal}
+                  ${e(commande.client.adresse.ligne1)}<br>
+                  ${e(commande.client.adresse.ville)}, ${e(commande.client.adresse.province)} ${e(commande.client.adresse.codePostal)}
                 </p>
               </div>
 
@@ -121,7 +130,7 @@ export async function POST(request: NextRequest) {
                 <h1 style="color: #8B4557; margin: 0;">MToi Créations</h1>
               </div>
 
-              <p>Bonjour ${commande.client.nom},</p>
+              <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
 
               <p>Votre commande <strong>${commande.numeroCommande}</strong> a été annulée.</p>
 

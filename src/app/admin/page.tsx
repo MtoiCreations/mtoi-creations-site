@@ -46,6 +46,7 @@ interface Commande {
   total: number;
   note?: string;
   statut: "en_attente" | "payee" | "expediee" | "annulee";
+  paiementStripe?: boolean;
   dateModification?: string;
 }
 
@@ -117,6 +118,19 @@ export default function AdminPage() {
     const auth = sessionStorage.getItem("adminAuth");
     if (!auth) return;
 
+    // Commande par carte encore en attente : Stripe n'a pas confirmé le paiement.
+    const commande = commandes.find((c) => c.id === commandeId);
+    const forcerPaiement =
+      nouveauStatut === "payee" && commande?.statut === "en_attente" && !!commande?.paiementStripe;
+    if (
+      forcerPaiement &&
+      !window.confirm(
+        "Stripe n'a pas confirmé le paiement de cette commande. Vérifie dans Stripe que l'argent a bien été reçu.\n\nMarquer quand même la commande comme payée ?"
+      )
+    ) {
+      return;
+    }
+
     try {
       const response = await fetch("/api/admin", {
         method: "POST",
@@ -124,12 +138,15 @@ export default function AdminPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${auth}`,
         },
-        body: JSON.stringify({ action: "updateStatut", commandeId, nouveauStatut }),
+        body: JSON.stringify({ action: "updateStatut", commandeId, nouveauStatut, forcerPaiement }),
       });
 
       if (response.ok) {
         loadCommandes(auth);
         setSelectedCommande(null);
+      } else {
+        const data = await response.json().catch(() => null);
+        alert(data?.error || "La mise à jour a échoué.");
       }
     } catch (error) {
       console.error("Erreur mise à jour statut:", error);
