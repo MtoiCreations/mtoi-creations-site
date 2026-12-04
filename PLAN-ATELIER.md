@@ -14,8 +14,12 @@ commandes manuelles pourront rejoindre la liste des commandes en ligne.
    ou en pouces, quantité, emplacement de tissu : Extérieur, Doublure...), fournitures,
    temps de fabrication (à l'unité et en lot), procédure de montage à cocher pendant la
    couture, notes, photos des dessins papier. Un patron peut être lié à un produit du site.
-3. **Calculateur de prix** — produit + tissu choisi → coût du matériel (consommation
-   réelle, chutes comprises), temps × taux horaire (temps réduit en lot), prix suggéré.
+3. **Calculateur de prix** — *fait (4 décembre 2026)*. `/admin/calculateur` (bouton
+   « Calculer le prix » sur la fiche d'un patron) : un tissu de l'inventaire par
+   emplacement, quantité fabriquée à la fois, placement des pièces en rangées sur la
+   laize (schéma affiché), fournitures associées à l'inventaire, temps × taux horaire,
+   coût de revient et prix suggéré (arrondi au dollar supérieur), comparé au prix du
+   site. Taux horaire dans `atelier_reglages` (`supabase/atelier-03-reglages.sql`).
 4. **Commandes manuelles et ventes** — dans la table `commandes`, avec une source
    « manuelle »; statuts jusqu'à « Payée »; déduction de l'inventaire au passage en
    production.
@@ -46,6 +50,10 @@ Tant que la table n'existe pas, `/admin/materiel` l'explique au lieu d'une erreu
   doit pas aller dans la table `settings` : `GET /api/settings` est public.
 
 ## Questions ouvertes
+
+- Une pièce coupée seule consomme toute la largeur de la rangée : pour une pochette
+  à l'unité, la chute peut dépasser 50 %. La bande restante n'est pas suivie comme
+  retaille. À revoir si la propriétaire veut réutiliser ses retailles dans le calcul.
 
 - La session admin est gardée dans `sessionStorage` : sur téléphone, fermer l'onglet
   redemande le mot de passe. À revoir si c'est trop contraignant au quotidien.

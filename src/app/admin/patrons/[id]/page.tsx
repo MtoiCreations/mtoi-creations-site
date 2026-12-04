@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Calculator, Loader2, Pencil, Trash2 } from "lucide-react";
 import { appelAdmin } from "@/lib/adminApi";
 import { quantite } from "@/lib/materiauxCalculs";
 import { Patron, depuisCmMesure, dureeLisible, surfacesParTissu } from "@/lib/patronsCalculs";
@@ -95,6 +95,14 @@ export default function FichePatronPage({ params }: { params: { id: string } }) 
               {produitNom && ` · ${produitNom}`}
             </p>
             {patron.description && <p className="mt-2 max-w-prose leading-relaxed">{patron.description}</p>}
+
+            <Link
+              href={`/admin/calculateur?patron=${patron.id}`}
+              className="mt-6 inline-flex items-center gap-2 rounded bg-safran px-4 py-2 font-titre text-base text-encre"
+            >
+              <Calculator className="h-5 w-5" />
+              Calculer le prix
+            </Link>
 
             {patron.photos.length > 0 && (
               <div className="-mx-4 mt-6 flex snap-x gap-2 overflow-x-auto px-4">

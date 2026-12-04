@@ -136,6 +136,14 @@ validation and math in `src/lib/patronsCalculs.ts`. Piece sizes are stored in cm
 the displayed text, so switching units never accumulates rounding. New admin pages
 should call APIs through `appelAdmin` (`src/lib/adminApi.ts`).
 
+Step 3 (done): `/admin/calculateur` (`?patron=<id>` preselects). Pure math in
+`src/lib/prixCalculs.ts`: `placerPieces` packs pieces in rows across the fabric width
+(first-fit decreasing height), so the consumed length includes waste, which the owner
+bills; `calculerPrixDeRevient` adds supplies and labour (batch time once the batch size
+is reached). The hourly rate lives in `atelier_reglages`
+(`supabase/atelier-03-reglages.sql`, `/api/admin/atelier/reglages`), never in the public
+`settings` table.
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin

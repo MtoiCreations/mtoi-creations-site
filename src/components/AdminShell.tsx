@@ -12,6 +12,7 @@ const sections = [
   { href: "/admin/produits", label: "Produits", exact: false },
   { href: "/admin/materiel", label: "Matériel", exact: false },
   { href: "/admin/patrons", label: "Patrons", exact: false },
+  { href: "/admin/calculateur", label: "Prix", exact: false },
 ];
 
 // Gabarit des pages admin : navigation entre les sections et déconnexion, sans
