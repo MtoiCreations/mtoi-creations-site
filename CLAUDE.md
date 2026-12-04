@@ -154,6 +154,18 @@ SQL functions `atelier_deduire_inventaire` / `atelier_restaurer_inventaire` (one
 transaction each, at most one deduction per order, EXECUTE revoked from PUBLIC); the
 server recomputes the deduction itself, the page preview is indicative only.
 
+Step 5 (done): piece drawing. Pure geometry in `src/lib/dessinPatron.ts` (contour from
+points that are corners, smooth curve points or fillets of a given radius; symmetric pieces
+store only the right half, first and last points on the axis x = 0; seam allowance offset;
+fold clipping; `marquagesSvg` builds the SVG markup in cm used by the thumbnail
+`ApercuDessin`, the print page and the SVG download). The editor is
+`src/components/admin/EditeurDessin.tsx`, opened from `FormulairePatron`. A drawing lives in
+`pieces[].dessin` (no SQL change); `validerPatron` validates it and recomputes the piece's
+`largeurCm`/`hauteurCm` from it, seam allowance included. Real-size printing on Letter
+sheets at `/admin/patrons/[id]/imprimer` (AdminShell nav is `print:hidden`).
+`placerPieces` still packs bounding boxes, but returns each drawn piece's `contour` for the
+cutting diagram and counts its real area in the waste rate.
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin

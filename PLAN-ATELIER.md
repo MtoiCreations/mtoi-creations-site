@@ -30,7 +30,19 @@ commandes manuelles pourront rejoindre la liste des commandes en ligne.
    l'inventaire par une fonction SQL, en une transaction, au plus une fois; il peut être
    remis si la commande est annulée avant la coupe. Sommaire des ventes : carnet (à la
    date du paiement) + site (commandes ni en attente ni annulées).
-5. **Dessin de patrons dans l'application** (phase 2).
+5. **Dessin des pièces** — *fait (4 décembre 2026)*. Bouton « Dessiner la pièce » dans le
+   formulaire d'un patron : éditeur plein écran au doigt (`EditeurDessin`). On part d'un
+   rectangle, d'un rectangle aux coins arrondis ou d'un ovale, symétrique ou non (on
+   dessine alors la moitié droite, l'autre suit en miroir). Chaque point est une pointe,
+   une courbe ou un coin arrondi d'un rayon donné; on le glisse (aimanté à la grille) ou
+   on tape sa position exacte; un « + » entre deux points en ajoute un. Marge de couture
+   ajoutée automatiquement, crans, droit fil, coupe au pli, annuler et rétablir. Le
+   dessin est gardé dans la pièce (`pieces[].dessin`, JSONB, aucun script SQL) et fixe
+   ses dimensions, marge comprise, recalculées par le serveur. Impression à taille réelle
+   sur feuilles Lettre (`/admin/patrons/[id]/imprimer`) : page de garde avec carré
+   témoin de 5 cm et plan d'assemblage, grandes pièces en tuiles A1, A2...; téléchargement
+   SVG par pièce. Le calculateur place toujours la boîte de chaque pièce, mais le schéma
+   montre sa vraie forme et le taux de chute compte sa vraie surface.
 
 ## Modèle du tissu
 
@@ -68,5 +80,12 @@ Tant que la table n'existe pas, `/admin/materiel` l'explique au lieu d'une erreu
 
 - La session admin est gardée dans `sessionStorage` : sur téléphone, fermer l'onglet
   redemande le mot de passe. À revoir si c'est trop contraignant au quotidien.
+- Dessin : les pièces sont placées par leur boîte (rectangle). Imbriquer les formes
+  (une courbe dans le creux d'une autre) économiserait du tissu, mais c'est un autre
+  problème; la couturière fait souvent mieux à la main que l'estimation.
+- Dessin : une marge de couture plus grande que le rayon d'une courbe rentrante peut
+  former une petite boucle sur la ligne de coupe. Sans effet pour des marges usuelles.
+- Impression : sur iPhone, l'impression AirPrint peut réduire la page; le carré témoin
+  le révèle. Le téléchargement SVG, ouvert sur un ordinateur, est l'autre voie.
 - Photos par étape de la procédure : pas encore offertes (les photos sont au niveau
   du patron).

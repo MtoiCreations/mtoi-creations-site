@@ -34,16 +34,20 @@ export default function SchemaPlacement({ placement }: { placement: Placement })
         />
         {pieces.map((p, i) => (
           <g key={i}>
-            <rect
-              x={p.x + 0.3}
-              y={p.y + 0.3}
-              width={Math.max(0, p.largeur - 0.6)}
-              height={Math.max(0, p.hauteur - 0.6)}
-              fill={couleur(p.nom)}
-              fillOpacity={0.18}
-              stroke={couleur(p.nom)}
-              strokeWidth={0.4}
-            />
+            {p.contour ? (
+              <path d={p.contour} fill={couleur(p.nom)} fillOpacity={0.18} stroke={couleur(p.nom)} strokeWidth={0.4} strokeLinejoin="round" />
+            ) : (
+              <rect
+                x={p.x + 0.3}
+                y={p.y + 0.3}
+                width={Math.max(0, p.largeur - 0.6)}
+                height={Math.max(0, p.hauteur - 0.6)}
+                fill={couleur(p.nom)}
+                fillOpacity={0.18}
+                stroke={couleur(p.nom)}
+                strokeWidth={0.4}
+              />
+            )}
             {p.largeur > taillePolice * 2 && p.hauteur > taillePolice * 1.5 && (
               <text
                 x={p.x + p.largeur / 2}

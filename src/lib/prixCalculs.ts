@@ -11,6 +11,7 @@
 
 import { Materiau, coutUnitaire } from "@/lib/materiauxCalculs";
 import { FourniturePatron, Patron, PiecePatron } from "@/lib/patronsCalculs";
+import { Pt, cheminSvg, geometrie } from "@/lib/dessinPatron";
 
 // ---------------------------------------------------------------------------
 // Placement des pièces sur la laize
@@ -23,6 +24,7 @@ export interface PiecePlacee {
   largeur: number; // dans le sens de la laize
   hauteur: number; // dans le sens du droit fil
   tournee: boolean;
+  contour?: string; // tracé SVG de la pièce dessinée, à sa place sur le tissu
 }
 
 export interface Placement {
@@ -43,9 +45,17 @@ export function placerPieces(
   rotationPermise: boolean
 ): Placement {
   const tropLarges: string[] = [];
-  const aPlacer: { nom: string; l: number; h: number; tournee: boolean }[] = [];
+  const aPlacer: { nom: string; l: number; h: number; tournee: boolean; aire: number; forme?: Pt[]; hauteurForme: number }[] = [];
 
   for (const p of pieces) {
+    // Pièce dessinée : sa vraie forme (ligne de coupe), ramenée au coin de sa boîte.
+    let forme: Pt[] | undefined;
+    let aire = p.largeurCm * p.hauteurCm;
+    if (p.dessin) {
+      const g = geometrie(p.dessin);
+      forme = g.coupe.map((q) => ({ x: q.x - g.boite.minX, y: q.y - g.boite.minY }));
+      aire = g.aireCm2;
+    }
     // Orientation : couchée en travers si elle entre (rangée moins haute), sinon debout.
     const options = [{ l: p.largeurCm, h: p.hauteurCm, tournee: false }];
     if (rotationPermise) options.push({ l: p.hauteurCm, h: p.largeurCm, tournee: true });
@@ -54,7 +64,9 @@ export function placerPieces(
       tropLarges.push(p.nom);
       continue;
     }
-    for (let i = 0; i < p.quantite * nbProduits; i++) aPlacer.push({ nom: p.nom, ...possibles[0] });
+    for (let i = 0; i < p.quantite * nbProduits; i++) {
+      aPlacer.push({ nom: p.nom, ...possibles[0], aire, forme, hauteurForme: p.hauteurCm });
+    }
   }
 
   // Hauteurs décroissantes, puis largeurs décroissantes.
@@ -72,11 +84,22 @@ export function placerPieces(
       rangees.push(rangee);
       longueur += piece.h;
     }
-    placees.push({ nom: piece.nom, x: rangee.occupe, y: rangee.y, largeur: piece.l, hauteur: piece.h, tournee: piece.tournee });
+    const x0 = rangee.occupe;
+    const y0 = rangee.y;
+    // Pièce tournée d'un quart de tour (pas retournée : l'endroit du tissu compte).
+    const contour = piece.forme
+      ? cheminSvg(
+          piece.forme.map((q) =>
+            piece.tournee ? { x: x0 + piece.hauteurForme - q.y, y: y0 + q.x } : { x: x0 + q.x, y: y0 + q.y }
+          )
+        )
+      : undefined;
+    placees.push({ nom: piece.nom, x: x0, y: y0, largeur: piece.l, hauteur: piece.h, tournee: piece.tournee, contour });
     rangee.occupe += piece.l;
   }
 
-  const surfaceUtilisee = placees.reduce((s, p) => s + p.largeur * p.hauteur, 0);
+  // Surface réellement découpée : la forme dessinée si elle existe, sinon le rectangle.
+  const surfaceUtilisee = aPlacer.reduce((s, p) => s + p.aire, 0);
   const surfaceConsommee = laizeCm * longueur;
 
   return {

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Calculator, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Calculator, Loader2, Pencil, Printer, Trash2 } from "lucide-react";
+import ApercuDessin from "@/components/admin/ApercuDessin";
 import { appelAdmin } from "@/lib/adminApi";
 import { quantite } from "@/lib/materiauxCalculs";
 import { Patron, depuisCmMesure, dureeLisible, surfacesParTissu } from "@/lib/patronsCalculs";
@@ -96,13 +97,24 @@ export default function FichePatronPage({ params }: { params: { id: string } }) 
             </p>
             {patron.description && <p className="mt-2 max-w-prose leading-relaxed">{patron.description}</p>}
 
-            <Link
-              href={`/admin/calculateur?patron=${patron.id}`}
-              className="mt-6 inline-flex items-center gap-2 rounded bg-safran px-4 py-2 font-titre text-base text-encre"
-            >
-              <Calculator className="h-5 w-5" />
-              Calculer le prix
-            </Link>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link
+                href={`/admin/calculateur?patron=${patron.id}`}
+                className="inline-flex items-center gap-2 rounded bg-safran px-4 py-2 font-titre text-base text-encre"
+              >
+                <Calculator className="h-5 w-5" />
+                Calculer le prix
+              </Link>
+              {patron.pieces.some((p) => p.dessin) && (
+                <Link
+                  href={`/admin/patrons/${patron.id}/imprimer`}
+                  className="inline-flex items-center gap-2 rounded border border-encre/25 bg-surface px-4 py-2 font-titre text-base text-encre"
+                >
+                  <Printer className="h-5 w-5" />
+                  Imprimer les pièces
+                </Link>
+              )}
+            </div>
 
             {patron.photos.length > 0 && (
               <div className="-mx-4 mt-6 flex snap-x gap-2 overflow-x-auto px-4">
@@ -121,18 +133,25 @@ export default function FichePatronPage({ params }: { params: { id: string } }) 
                 <h2 className="mb-4 font-titre text-lg">Pièces à couper</h2>
                 <ul className="divide-y divide-dashed divide-encre/25 border-y border-dashed border-encre/25">
                   {patron.pieces.map((p) => (
-                    <li key={p.id} className="py-4">
-                      <div className="flex items-baseline justify-between gap-4">
-                        <span className="font-titre">
-                          {p.quantite > 1 && <span className="text-framboise">{p.quantite} × </span>}
-                          {p.nom}
-                        </span>
-                        <span className="whitespace-nowrap">
-                          {dim(p.largeurCm)} × {dim(p.hauteurCm)} {u}
-                        </span>
+                    <li key={p.id} className="flex gap-4 py-4">
+                      {p.dessin && <ApercuDessin dessin={p.dessin} nom={p.nom} className="h-20 w-20 flex-none" />}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-4">
+                          <span className="font-titre">
+                            {p.quantite > 1 && <span className="text-framboise">{p.quantite} × </span>}
+                            {p.nom}
+                          </span>
+                          <span className="whitespace-nowrap">
+                            {dim(p.largeurCm)} × {dim(p.hauteurCm)} {u}
+                          </span>
+                        </div>
+                        <p className="text-sm text-encre/70">
+                          Tissu : {p.tissu}
+                          {p.dessin?.surLePli && " · au pli"}
+                          {p.dessin && p.dessin.margeCm > 0 && ` · marge de ${dim(p.dessin.margeCm)} ${u} comprise`}
+                        </p>
+                        {p.note && <p className="mt-1 text-sm">{p.note}</p>}
                       </div>
-                      <p className="text-sm text-encre/70">Tissu : {p.tissu}</p>
-                      {p.note && <p className="mt-1 text-sm">{p.note}</p>}
                     </li>
                   ))}
                 </ul>

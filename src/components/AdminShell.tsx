@@ -64,7 +64,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen flex-col bg-fond font-corps">
       {connecte && (
-        <nav aria-label="Administration" className="border-b border-encre/10 bg-surface">
+        <nav aria-label="Administration" className="border-b border-encre/10 bg-surface print:hidden">
           {/* Sur téléphone : titre et actions sur une ligne, sections sur une seconde
               ligne qui défile à l'horizontale plutôt que de s'empiler. */}
           <div className="mx-auto max-w-7xl px-4 pt-4 md:flex md:items-center md:gap-6 md:pb-4">

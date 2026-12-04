@@ -5,6 +5,7 @@
 // en centimètres ; l'unité d'affichage (cm ou po) n'est qu'une préférence.
 
 import { arrondir } from "@/lib/materiauxCalculs";
+import { DessinPiece, dimensionsDessin, geometrie, validerDessin } from "@/lib/dessinPatron";
 
 export type UniteMesure = "cm" | "po";
 export type OriginePatron = "cree" | "achete";
@@ -19,6 +20,9 @@ export interface PiecePatron {
   // choisit un tissu de l'inventaire pour chaque emplacement.
   tissu: string;
   note?: string;
+  // Dessin de la pièce (étape 5). S'il existe, largeurCm et hauteurCm sont celles
+  // du dessin, marge comprise : c'est lui qui fait foi.
+  dessin?: DessinPiece;
 }
 
 export interface FourniturePatron {
@@ -81,7 +85,9 @@ export function surfacesParTissu(pieces: PiecePatron[]): { tissu: string; cm2: n
   for (const p of pieces) {
     const cle = p.tissu || "Extérieur";
     const courant = parTissu.get(cle) ?? { cm2: 0, nbPieces: 0 };
-    courant.cm2 += p.largeurCm * p.hauteurCm * p.quantite;
+    // Pièce dessinée : sa vraie surface ; sinon, le rectangle.
+    const aire = p.dessin ? geometrie(p.dessin).aireCm2 : p.largeurCm * p.hauteurCm;
+    courant.cm2 += aire * p.quantite;
     courant.nbPieces += p.quantite;
     parTissu.set(cle, courant);
   }
@@ -134,10 +140,17 @@ export function validerPatron(body: unknown): { ok: true; saisie: PatronSaisie }
 
   const pieces: PiecePatron[] = [];
   liste(b.pieces, 100).forEach((p, i) => {
-    const largeurCm = nombre(p.largeurCm);
-    const hauteurCm = nombre(p.hauteurCm);
-    const quantite = nombre(p.quantite);
     const nomPiece = texte(p.nom, 80) ?? `Pièce ${i + 1}`;
+    const dessin = validerDessin(p.dessin);
+    if (dessin === null) {
+      erreurs.push(`« ${nomPiece} » : le dessin de la pièce est invalide.`);
+      return;
+    }
+    // Avec un dessin, les dimensions sont recalculées ici plutôt que reçues.
+    const dims = dessin ? dimensionsDessin(dessin) : null;
+    const largeurCm = dims ? dims.largeurCm : nombre(p.largeurCm);
+    const hauteurCm = dims ? dims.hauteurCm : nombre(p.hauteurCm);
+    const quantite = nombre(p.quantite);
     if (!largeurCm || largeurCm <= 0 || !hauteurCm || hauteurCm <= 0) {
       erreurs.push(`« ${nomPiece} » : la largeur et la hauteur doivent être plus grandes que zéro.`);
       return;
@@ -154,6 +167,7 @@ export function validerPatron(body: unknown): { ok: true; saisie: PatronSaisie }
       quantite,
       tissu: texte(p.tissu, 40) ?? "Extérieur",
       note: texte(p.note, 500),
+      ...(dessin ? { dessin } : {}),
     });
   });
 
