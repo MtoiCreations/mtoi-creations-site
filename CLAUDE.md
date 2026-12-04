@@ -128,6 +128,14 @@ length in cm at full width (`laize_cm`), prices in integer cents. Photos go thro
 `src/lib/adminTeleversement.ts`, which shrinks them in the browser (Netlify's 6 MB body
 limit) and posts to `/api/admin/upload` with a whitelisted `dossier`.
 
+Step 2 (done): `/admin/patrons` (read-only sheet at `[id]`, form at `nouveau` and
+`[id]/modifier`), table `patrons` (`supabase/atelier-02-patrons.sql`; pieces, supplies
+and steps are ordered JSONB lists), server access in `src/lib/patrons.ts`, pure types,
+validation and math in `src/lib/patronsCalculs.ts`. Piece sizes are stored in cm;
+`unite_mesure` is display only. Unit toggles in both forms keep the exact cm value of
+the displayed text, so switching units never accumulates rounding. New admin pages
+should call APIs through `appelAdmin` (`src/lib/adminApi.ts`).
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin

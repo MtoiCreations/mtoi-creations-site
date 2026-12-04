@@ -57,7 +57,7 @@ export default function MaterielPage() {
         const res = await fetch("/api/admin/materiaux", { headers: { Authorization: `Bearer ${token}` } });
         if (res.status === 401) return router.push("/admin");
         const data = await res.json();
-        if (res.ok) setMateriaux(data);
+        if (res.ok) setMateriaux(Array.isArray(data) ? data : []);
         else if (data.code === "TABLE_ABSENTE") setTableAbsente(true);
         else setErreur(data.error || "Impossible de charger le matériel.");
       } catch {

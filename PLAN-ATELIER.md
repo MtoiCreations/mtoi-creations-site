@@ -10,9 +10,10 @@ commandes manuelles pourront rejoindre la liste des commandes en ligne.
 ## Étapes
 
 1. **Matériel et inventaire** — *fait (4 décembre 2026)*. `/admin/materiel`.
-2. **Patrons** — pièces (dimensions, quantité, tissu principal ou doublure),
-   fournitures nécessaires, procédure de montage et notes, photos des dessins papier.
-   Un patron peut être lié à un produit du site.
+2. **Patrons** — *fait (4 décembre 2026)*. `/admin/patrons` : pièces (dimensions en cm
+   ou en pouces, quantité, emplacement de tissu : Extérieur, Doublure...), fournitures,
+   temps de fabrication (à l'unité et en lot), procédure de montage à cocher pendant la
+   couture, notes, photos des dessins papier. Un patron peut être lié à un produit du site.
 3. **Calculateur de prix** — produit + tissu choisi → coût du matériel (consommation
    réelle, chutes comprises), temps × taux horaire (temps réduit en lot), prix suggéré.
 4. **Commandes manuelles et ventes** — dans la table `commandes`, avec une source
@@ -37,11 +38,16 @@ nouvelle ligne, pour garder un coût de revient exact.
 Exécuter une fois `supabase/atelier-01-materiaux.sql` dans Supabase (SQL Editor).
 Tant que la table n'existe pas, `/admin/materiel` l'explique au lieu d'une erreur.
 
-## Questions ouvertes (à trancher avant l'étape 3)
+## Décisions de la propriétaire (4 décembre 2026)
 
-- Facturer au client le tissu utilisé seulement, ou aussi les chutes? (Proposé : les chutes.)
-- Un taux horaire unique, ou par produit?
+- **Les chutes sont facturées** : le coût du tissu d'un produit est celui de la longueur
+  réellement consommée selon le placement, pas seulement la surface des pièces.
+- **Un seul taux horaire**, 15 $/h au départ, modifiable par elle dans l'admin. Il ne
+  doit pas aller dans la table `settings` : `GET /api/settings` est public.
+
+## Questions ouvertes
+
 - La session admin est gardée dans `sessionStorage` : sur téléphone, fermer l'onglet
   redemande le mot de passe. À revoir si c'est trop contraignant au quotidien.
-- La barre de navigation admin prend trois lignes sur téléphone : à compacter quand
-  les sections Patrons et Atelier s'ajouteront.
+- Photos par étape de la procédure : pas encore offertes (les photos sont au niveau
+  du patron).

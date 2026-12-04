@@ -51,6 +51,19 @@ function lireNombre(s: string): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+interface Exacte {
+  texte: string;
+  cm: number;
+}
+
+// Valeur en cm d'un texte saisi : la valeur exacte si le texte n'a pas été
+// retouché depuis la dernière conversion, sinon le texte lu dans son unité.
+function enCm(texte: string, exacte: Exacte | null, unite: UniteLongueur): number {
+  if (exacte && exacte.texte === texte) return exacte.cm;
+  const n = lireNombre(texte);
+  return Number.isNaN(n) ? NaN : versCm(n, unite);
+}
+
 export default function FormulaireMateriau({ initial, libelleBouton, onEnregistrer }: Props) {
   const enCreation = !initial;
   const inputPhoto = useRef<HTMLInputElement>(null);
@@ -70,6 +83,11 @@ export default function FormulaireMateriau({ initial, libelleBouton, onEnregistr
   const [uniteLaize, setUniteLaize] = useState<UniteLongueur>("cm");
   const [uniteLongueur, setUniteLongueur] = useState<UniteLongueur>(longueurInitiale >= 100 || enCreation ? "m" : "cm");
   const [laize, setLaize] = useState(initial?.laizeCm ? texteNombre(initial.laizeCm) : "");
+  // Valeur exacte en cm du texte affiché, quand ce texte vient d'une conversion :
+  // sans elle, 112 cm affiché « 44,09 po » reviendrait à 111,99 cm.
+  const [laizeExacte, setLaizeExacte] = useState<Exacte | null>(
+    initial?.laizeCm ? { texte: texteNombre(initial.laizeCm), cm: initial.laizeCm } : null
+  );
 
   // Quantités : pour un tissu, dans uniteLongueur ; pour une fourniture, dans uniteFourniture.
   const [uniteFourniture, setUniteFourniture] = useState(initial?.type === "fourniture" ? initial.unite : "unité");
@@ -77,35 +95,52 @@ export default function FormulaireMateriau({ initial, libelleBouton, onEnregistr
     q === undefined ? "" : texteNombre(initial?.type === "tissu" ? depuisCm(q, uniteLongueur) : q);
   const [achetee, setAchetee] = useState(versAffichage(initial?.quantiteAchetee));
   const [restante, setRestante] = useState(versAffichage(initial?.quantiteRestante));
+  const [acheteeExacte, setAcheteeExacte] = useState<Exacte | null>(
+    initial?.type === "tissu" ? { texte: achetee, cm: initial.quantiteAchetee } : null
+  );
+  const [restanteExacte, setRestanteExacte] = useState<Exacte | null>(
+    initial?.type === "tissu" ? { texte: restante, cm: initial.quantiteRestante } : null
+  );
 
   const [televersement, setTeleversement] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
   const [erreur, setErreur] = useState("");
 
   // Changer d'unité convertit les valeurs déjà saisies au lieu de les réinterpréter.
+  // Le texte est réaffiché dans la nouvelle unité, et sa valeur exacte en cm conservée.
+  const convertir = (
+    texte: string,
+    exacte: Exacte | null,
+    ancienne: UniteLongueur,
+    nouvelle: UniteLongueur,
+    setTexte: (t: string) => void,
+    setExacte: (e: Exacte | null) => void
+  ) => {
+    const cm = enCm(texte, exacte, ancienne);
+    if (Number.isNaN(cm)) return;
+    const nouveauTexte = texteNombre(depuisCm(cm, nouvelle));
+    setTexte(nouveauTexte);
+    setExacte({ texte: nouveauTexte, cm });
+  };
+
   const changerUniteLongueur = (nouvelle: UniteLongueur) => {
-    const convertir = (s: string) => {
-      const n = lireNombre(s);
-      return Number.isNaN(n) ? s : texteNombre(depuisCm(versCm(n, uniteLongueur), nouvelle));
-    };
-    setAchetee(convertir(achetee));
-    setRestante(convertir(restante));
+    convertir(achetee, acheteeExacte, uniteLongueur, nouvelle, setAchetee, setAcheteeExacte);
+    convertir(restante, restanteExacte, uniteLongueur, nouvelle, setRestante, setRestanteExacte);
     setUniteLongueur(nouvelle);
   };
 
   const changerUniteLaize = (nouvelle: UniteLongueur) => {
-    const n = lireNombre(laize);
-    if (!Number.isNaN(n)) setLaize(texteNombre(depuisCm(versCm(n, uniteLaize), nouvelle)));
+    convertir(laize, laizeExacte, uniteLaize, nouvelle, setLaize, setLaizeExacte);
     setUniteLaize(nouvelle);
   };
 
   // Valeurs normalisées, utilisées pour l'aperçu des coûts et pour l'envoi.
   const prixCents = Math.round(lireNombre(prix) * 100);
-  const qAchetee = type === "tissu" ? versCm(lireNombre(achetee), uniteLongueur) : lireNombre(achetee);
-  const qRestanteSaisie = type === "tissu" ? versCm(lireNombre(restante), uniteLongueur) : lireNombre(restante);
+  const qAchetee = type === "tissu" ? enCm(achetee, acheteeExacte, uniteLongueur) : lireNombre(achetee);
+  const qRestanteSaisie = type === "tissu" ? enCm(restante, restanteExacte, uniteLongueur) : lireNombre(restante);
   // En création, le restant est l'achat complet ; le champ n'apparaît qu'ensuite.
   const qRestante = enCreation ? qAchetee : qRestanteSaisie;
-  const laizeCm = versCm(lireNombre(laize), uniteLaize);
+  const laizeCm = enCm(laize, laizeExacte, uniteLaize);
 
   const apercu = { prixPayeCents: prixCents, laizeCm, quantiteAchetee: qAchetee };
   const couts = type === "tissu" && prixCents >= 0 ? coutsTissu(apercu) : null;

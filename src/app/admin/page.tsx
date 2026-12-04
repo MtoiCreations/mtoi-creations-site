@@ -18,6 +18,7 @@ import {
   PauseCircle,
   PlayCircle,
   Scissors,
+  BookOpen,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -334,6 +335,22 @@ export default function AdminPage() {
               <div className="flex-1">
                 <h2 className="font-titre text-lg text-encre">Matériel et inventaire</h2>
                 <p className="text-sm text-encre/70">Tissus, fournitures et coût de revient</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/patrons"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
+                <BookOpen className="w-6 h-6 text-encre" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Patrons</h2>
+                <p className="text-sm text-encre/70">Pièces, fournitures et procédure de montage</p>
               </div>
               <ChevronRight className="w-5 h-5 text-encre/65" />
             </div>
