@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Calculator, Loader2, Minus, Plus, Scissors } from "lucide-react";
+import { Calculator, Loader2, Minus, Plus } from "lucide-react";
 import SchemaPlacement from "@/components/admin/SchemaPlacement";
+import SelecteurTissu from "@/components/admin/SelecteurTissu";
 import { appelAdmin } from "@/lib/adminApi";
-import { Materiau, argent, coutsTissu, longueurLisible } from "@/lib/materiauxCalculs";
+import { Materiau, argent, longueurLisible } from "@/lib/materiauxCalculs";
 import { Patron, dureeLisible } from "@/lib/patronsCalculs";
 import { calculerPrixDeRevient, emplacementsDuPatron, fournitureProbable } from "@/lib/prixCalculs";
 
@@ -211,37 +212,12 @@ function Calculateur() {
                       </Link>
                     </p>
                   ) : (
-                    <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2" role="radiogroup" aria-label={`Tissu ${ligne.emplacement}`}>
-                      {tissus.map((t) => {
-                        const actif = choix?.materiauId === t.id;
-                        const c = coutsTissu(t);
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={actif}
-                            onClick={() => choisirTissu(ligne.emplacement, t.id)}
-                            className={`w-28 flex-none snap-start border-2 bg-surface text-left ${actif ? "border-framboise" : "border-transparent"}`}
-                          >
-                            <div className="aspect-square bg-fond">
-                              {t.photo ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={t.photo} alt="" className={`h-full w-full object-cover ${t.quantiteRestante <= 0 ? "opacity-40" : ""}`} />
-                              ) : (
-                                <div className="flex h-full items-center justify-center text-encre/40">
-                                  <Scissors className="h-6 w-6" />
-                                </div>
-                              )}
-                            </div>
-                            <span className="block px-2 pt-1 text-sm leading-tight">{t.nom}</span>
-                            <span className="block px-2 pb-2 text-xs text-encre/70">
-                              {c ? `${argent(c.parMetreLineaire)} / m` : ""}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SelecteurTissu
+                      tissus={tissus}
+                      valeur={choix?.materiauId ?? ""}
+                      onChange={(id) => choisirTissu(ligne.emplacement, id)}
+                      libelle={`Tissu ${ligne.emplacement}`}
+                    />
                   )}
 
                   <label className="mt-2 flex items-center gap-2 text-sm">

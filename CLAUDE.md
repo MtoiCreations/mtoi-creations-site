@@ -144,6 +144,16 @@ is reached). The hourly rate lives in `atelier_reglages`
 (`supabase/atelier-03-reglages.sql`, `/api/admin/atelier/reglages`), never in the public
 `settings` table.
 
+Step 4 (done): `/admin/carnet`, orders taken outside the site, in their own table
+`commandes_atelier` (`supabase/atelier-04-carnet.sql`), deliberately separate from the
+Stripe `commandes` table. Pure types, validation and `calculerDeduction` in
+`src/lib/carnetCalculs.ts`; server access in `src/lib/carnet.ts`; API
+`/api/admin/carnet` and `/api/admin/carnet/[id]` (PUT edits, PATCH carries the gestures
+`statut`, `deduire`, `restaurer`, `paiement`). Inventory is only ever changed through the
+SQL functions `atelier_deduire_inventaire` / `atelier_restaurer_inventaire` (one
+transaction each, at most one deduction per order, EXECUTE revoked from PUBLIC); the
+server recomputes the deduction itself, the page preview is indicative only.
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin

@@ -9,6 +9,7 @@ import { ADMIN_AUTH_EVENT, ADMIN_AUTH_KEY } from "@/lib/adminSession";
 const sections = [
   { href: "/admin", label: "Tableau de bord", exact: true },
   { href: "/admin/commandes", label: "Commandes", exact: false },
+  { href: "/admin/carnet", label: "Carnet", exact: false },
   { href: "/admin/produits", label: "Produits", exact: false },
   { href: "/admin/materiel", label: "Matériel", exact: false },
   { href: "/admin/patrons", label: "Patrons", exact: false },

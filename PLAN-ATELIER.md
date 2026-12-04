@@ -20,9 +20,16 @@ commandes manuelles pourront rejoindre la liste des commandes en ligne.
    laize (schéma affiché), fournitures associées à l'inventaire, temps × taux horaire,
    coût de revient et prix suggéré (arrondi au dollar supérieur), comparé au prix du
    site. Taux horaire dans `atelier_reglages` (`supabase/atelier-03-reglages.sql`).
-4. **Commandes manuelles et ventes** — dans la table `commandes`, avec une source
-   « manuelle »; statuts jusqu'à « Payée »; déduction de l'inventaire au passage en
-   production.
+4. **Carnet de commandes et ventes** — *fait (4 décembre 2026)*. `/admin/carnet`, table
+   `commandes_atelier` (`supabase/atelier-04-carnet.sql`), **distincte** de `commandes` :
+   une commande en ligne exige une adresse, un paiement Stripe et des courriels
+   automatiques, ce qu'une commande du cahier n'a pas. Étapes Reçue → En production →
+   Terminée → Remise au client (ou Annulée); paiement indépendant (date, mode). Articles
+   liés ou non à un patron, tissus choisis en photo, prix suggéré, prix pouvant venir plus
+   tard. En commençant la fabrication, le matériel (chutes comprises) est retiré de
+   l'inventaire par une fonction SQL, en une transaction, au plus une fois; il peut être
+   remis si la commande est annulée avant la coupe. Sommaire des ventes : carnet (à la
+   date du paiement) + site (commandes ni en attente ni annulées).
 5. **Dessin de patrons dans l'application** (phase 2).
 
 ## Modèle du tissu
@@ -50,6 +57,10 @@ Tant que la table n'existe pas, `/admin/materiel` l'explique au lieu d'une erreu
   doit pas aller dans la table `settings` : `GET /api/settings` est public.
 
 ## Questions ouvertes
+
+- Ventes du site : comptées dès qu'une commande n'est ni en attente ni annulée. Tant que
+  le webhook Stripe n'est pas en place, une commande abandonnée au paiement est marquée
+  « payée » et gonfle ce total (voir CLAUDE.md, « Known gap »).
 
 - Une pièce coupée seule consomme toute la largeur de la rangée : pour une pochette
   à l'unité, la chute peut dépasser 50 %. La bande restante n'est pas suivie comme

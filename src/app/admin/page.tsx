@@ -20,6 +20,7 @@ import {
   Scissors,
   BookOpen,
   Calculator,
+  NotebookPen,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -304,6 +305,22 @@ export default function AdminPage() {
               <div className="flex-1">
                 <h2 className="font-titre text-lg text-encre">Gérer les commandes</h2>
                 <p className="text-sm text-encre/70">Suivi, statuts et expéditions</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/carnet"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
+                <NotebookPen className="w-6 h-6 text-encre" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Carnet de commandes</h2>
+                <p className="text-sm text-encre/70">Commandes prises hors du site, et ventes</p>
               </div>
               <ChevronRight className="w-5 h-5 text-encre/65" />
             </div>

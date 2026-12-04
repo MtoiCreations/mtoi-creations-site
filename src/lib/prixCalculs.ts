@@ -131,7 +131,7 @@ export interface PrixDeRevient {
 
 // Conversion simple entre cm et m pour une fourniture (élastique, biais...).
 // Pour toute autre paire d'unités, on suppose la même unité et on le signale.
-function quantiteDansUniteDuMateriau(
+export function quantiteDansUniteDuMateriau(
   quantite: number,
   unitePatron: string,
   uniteMateriau: string
