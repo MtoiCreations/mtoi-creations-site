@@ -116,6 +116,18 @@ choices (`produitId`, `quantite`, `couleur`, `taille`, `varianteId`, `accessoire
   product snapshot at the billed price. Orders created before this change use `couleur` /
   `variante`; the admin orders page reads both shapes.
 
+### Atelier (matériel, patrons, prix de revient)
+
+A phone-first admin section replacing the owner's paper notebook; roadmap and the
+fabric model in `PLAN-ATELIER.md`. Step 1 (done): `/admin/materiel`, table `materiaux`
+(`supabase/atelier-01-materiaux.sql`, RLS closed like `commandes`), server access in
+`src/lib/materiaux.ts`, API `/api/admin/materiaux` and `/api/admin/materiaux/[id]`.
+Types, unit conversions, cost math and validation live in `src/lib/materiauxCalculs.ts`,
+which must stay free of Supabase imports (client pages use it). Fabric is stored as
+length in cm at full width (`laize_cm`), prices in integer cents. Photos go through
+`src/lib/adminTeleversement.ts`, which shrinks them in the browser (Netlify's 6 MB body
+limit) and posts to `/api/admin/upload` with a whitelisted `dossier`.
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin
