@@ -99,6 +99,37 @@ export async function creerCommande(nouvelleCommande: NouvelleCommande): Promise
   return mapCommandeDB(data as CommandeDB);
 }
 
+// Change le statut seulement si la commande est encore dans le statut attendu,
+// en une seule requête. Retourne la commande modifiée, ou undefined si elle
+// n'était plus dans ce statut (déjà traitée) ou n'existe pas. Sert au webhook
+// Stripe : un même événement reçu deux fois ne déclenche le traitement qu'une fois.
+export async function passerDeStatut(
+  id: string,
+  statutAttendu: StatutCommande,
+  nouveauStatut: StatutCommande
+): Promise<Commande | undefined> {
+  const { data, error } = await supabaseAdmin
+    .from("commandes")
+    .update({ statut: nouveauStatut, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("statut", statutAttendu)
+    .select();
+
+  if (error) throw error;
+  const lignes = (data || []) as CommandeDB[];
+  return lignes.length > 0 ? mapCommandeDB(lignes[0]) : undefined;
+}
+
+// Baisse le stock d'un produit par la fonction SQL decrementer_stock
+// (voir supabase/decrementer-stock.sql), sans descendre sous zéro.
+export async function decrementerStock(produitId: string, quantite: number): Promise<void> {
+  const { error } = await supabaseAdmin.rpc("decrementer_stock", {
+    p_produit_id: produitId,
+    p_quantite: quantite,
+  });
+  if (error) throw error;
+}
+
 export async function mettreAJourStatut(
   id: string,
   statut: StatutCommande,
