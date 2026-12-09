@@ -27,7 +27,7 @@ Local dev requires a `.env.local` (gitignored). Without `NEXT_PUBLIC_SUPABASE_UR
 sample data in `src/data/produits.json` (see below) — useful for UI work but does not
 reflect real inventory. Other env vars used across the app: `SUPABASE_SERVICE_ROLE_KEY`,
 `ADMIN_PASSWORD`, `RESEND_API_KEY`, `EMAIL_FROM` (sender, `commandes@mtoicreations.com`),
-`ORDERS_NOTIFICATION_EMAIL` (where the owner's order notifications go, defaults to
+`STRIPE_WEBHOOK_SECRET` (webhook signing key), `ORDERS_NOTIFICATION_EMAIL` (where the owner's order notifications go, defaults to
 `mtoicreations@hotmail.com`), `NEXT_PUBLIC_SITE_URL` (`https://mtoicreations.com`; also builds
 Stripe's return URLs), `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (only read by
 an unused helper), `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
@@ -78,11 +78,15 @@ Interac flow (`POST /api/commandes`) was removed.
   `supabaseAdmin` and maps snake_case columns to the camelCase `Commande` type. `client` and
   `articles` are JSONB. Statuts: `en_attente`, `payee`, `en_production`, `prete`, `expediee`,
   `livree`, `annulee`.
-- `/api/checkout` — creates the order, then a Stripe session (`metadata.commande_id`), then
-  sends the customer and owner emails. **Known gap**: it still writes `statut: "payee"` and
-  emails *before* the customer pays. The planned fix is a Stripe webhook
-  (`checkout.session.completed` → `en_attente` to `payee`, send the emails there, decrement
-  stock); until then, abandoned payments leave a fake "payee" order.
+- `/api/checkout` — creates the order in `en_attente`, then a Stripe session
+  (`metadata.commande_id`, expires after 31 minutes). It sends no email. If the Stripe session
+  cannot be created, the order is set to `annulee`.
+- `/api/webhooks/stripe` (public, Stripe-signed only, `STRIPE_WEBHOOK_SECRET`) —
+  `checkout.session.completed` moves `en_attente` → `payee`, decrements stock through the SQL
+  function `decrementer_stock` (`supabase/decrementer-stock.sql`, never below 0) and sends the
+  customer and owner emails (`src/lib/courrielsCommande.ts`); `checkout.session.expired` moves
+  `en_attente` → `annulee`. Transitions go through `passerDeStatut` (conditional update), so a
+  redelivered event does nothing. The Stripe destination uses the Snapshot payload style.
 - `/api/commandes` (GET) and `/api/commandes/[id]` (GET, PATCH) serve the admin UI and require
   the admin bearer token.
 - `/api/admin/route.ts` (POST actions `login`, `getCommandes`, `updateStatut`, used by the
@@ -109,8 +113,8 @@ choices (`produitId`, `quantite`, `couleur`, `taille`, `varianteId`, `accessoire
   custom orders closed) returns **409** `{ code: "PANIER_MODIFIE", changements: [...] }`
   without creating an order or a Stripe session. The checkout page applies the changes with
   `useCartStore().appliquerChangements` and shows them for the customer to confirm.
-- Stock is validated (quantities of every line of the same product are summed) but **never
-  decremented**; that is planned for the webhook.
+- Stock is validated (quantities of every line of the same product are summed) here and
+  decremented by the webhook once the payment is received.
 - Order `articles` are stored with the `CartItem` field names (`couleurSelectionnee`,
   `tailleSelectionnee`, `varianteSelectionnee`, `accessoiresSelectionnes`) and a reduced
   product snapshot at the billed price. Orders created before this change use `couleur` /
@@ -144,7 +148,8 @@ A login or logout inside a page must call `signalerChangementAuthAdmin()` from
 `src/lib/adminSession.ts` so the shell updates without a reload.
 
 Routes that are intentionally public: `GET /api/produits`, `GET /api/settings`,
-`POST /api/checkout`, `POST /api/contact`, `POST /api/panier/verifier`. `/api/contact` has a
+`POST /api/checkout`, `POST /api/contact`, `POST /api/panier/verifier`,
+`POST /api/webhooks/stripe` (Stripe signature required). `/api/contact` has a
 honeypot field (`siteWeb`), server-side validation and a 3-per-10-minutes in-memory limit per
 IP, and no longer emails the address typed in the form. Any new route must either call `verifierAdmin` or be
 added to that list on purpose.
