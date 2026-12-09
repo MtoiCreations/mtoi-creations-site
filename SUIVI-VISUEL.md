@@ -107,23 +107,34 @@ l'autre).
   vers une adresse Supabase factice). À vérifier après le push : tableau de
   bord `/admin`, changement de statut, panier.
 
+### Fait les 8 et 9 décembre 2026 : webhook Stripe
+- Étape A (commit f83b8d3) : route `/api/webhooks/stripe` (signature
+  Stripe obligatoire), fonction SQL `decrementer_stock`
+  (`supabase/decrementer-stock.sql`, exécutée par Marie), courriels
+  déplacés dans `src/lib/courrielsCommande.ts`.
+- Configuration par Marie : destination Stripe en mode réel (portée
+  « Votre compte », format Snapshot, version d'API `2026-05-27.dahlia`,
+  événements `checkout.session.completed` et `checkout.session.expired`),
+  `STRIPE_WEBHOOK_SECRET` dans Netlify.
+- Étape B (commit 9bf9b25) : `/api/checkout` crée la commande en
+  `en_attente`, sans courriel ; session Stripe expirée après 31 minutes.
+- Vérifié en production : la route refuse les messages non signés ou mal
+  signés ; tableau de bord `/admin` (0 commande dans Supabase au 9 décembre)
+  et panier.
+- **Pas encore vérifié** : un vrai paiement de bout en bout (statut
+  `payee`, stock, deux courriels) et une page de paiement abandonnée
+  (`annulee` après 31 minutes). Regarder dans Stripe, page de la
+  destination, l'historique des envois d'événements, et dans Netlify, Logs,
+  Functions, la fonction du webhook (messages « Webhook Stripe : … »).
+
 ### Prochain point de reprise
-**Webhook Stripe** (plan rédigé, à confirmer avant de coder). Problème
-actuel : `/api/checkout` enregistre la commande avec le statut `payee` et
-envoie les courriels *avant* que la cliente paie ; fermer la page Stripe
-sans payer laisse donc une fausse commande « payée ». Le webhook doit :
-créer la commande en `en_attente`, la passer à `payee` sur
-`checkout.session.completed`, envoyer les courriels à ce moment,
-décrémenter le stock, et annuler sur `checkout.session.expired`. Ordre de
-déploiement sûr : webhook et `STRIPE_WEBHOOK_SECRET` d'abord, puis le
-changement de `/api/checkout`.
-
-Ensuite : migrer `/api/admin` vers Supabase (dernière route sur
-`data/commandes.json`), puis les sessions visuelles I, E, F et G.
-
-Hors code (Supabase et Netlify) : supprimer dans la table `commandes` les
-fausses commandes `payee` créées pendant les essais, et confirmer que les
-variables Netlify de la liste ci-dessus sont à jour.
+Tâches dans Odoo (colonnes « MToiCréations » et « MToiCréations Mary »).
+- Premier vrai paiement : vérifier le parcours complet (voir ci-dessus).
+- Tâche 04 : limiter les appels à `/api/checkout` et nettoyer les commandes
+  `en_attente` qui n'auraient pas reçu d'événement d'expiration.
+- Remboursements (`charge.refunded`), erreur d'hydratation de `Header.tsx`.
+- Visuel : décisions de Marie attendues pour la barre latérale (06) et le
+  logo du pied de page (08), puis sessions F et G.
 
 ## État au 8 septembre 2026
 
