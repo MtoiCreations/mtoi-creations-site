@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { getProduits } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
-import { categories } from "@/data/categories";
+import BoutiqueSidebar from "@/components/BoutiqueSidebar";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -50,58 +50,42 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
           </p>
         </div>
 
-        {/* Filtres par catégorie */}
-        <div className="mb-10 flex flex-wrap gap-4 md:mb-16">
-          <Link
-            href="/boutique"
-            className={`rounded-[4px] px-4 py-2 font-titre text-sm transition-colors ${
-              !params.categorie
-                ? "bg-safran text-encre"
-                : "border border-lichen/30 bg-lichen/10 text-lichen hover:bg-lichen/20"
-            }`}
-          >
-            Tous
-          </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/boutique/${cat.slug}`}
-              className="rounded-[4px] border border-lichen/30 bg-lichen/10 px-4 py-2 font-titre text-sm text-lichen transition-colors hover:bg-lichen/20"
-            >
-              {cat.nom}
-            </Link>
-          ))}
+        <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
+          <BoutiqueSidebar
+            produits={produitsTyped}
+          />
+          <div>
+            {/* Résultats de recherche */}
+            {params.recherche && (
+              <p className="mb-8 font-corps text-[17px] text-encre/80">
+                Résultats pour «{" "}
+                <span className="font-medium text-encre">{params.recherche}</span>{" "}
+                » ({produitsFiltres.length} produit{produitsFiltres.length > 1 ? "s" : ""})
+              </p>
+            )}
+
+            {/* Grille de produits */}
+            {produitsFiltres.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 xl:grid-cols-3">
+                {produitsFiltres.map((produit, index) => (
+                  <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
+                ))}
+              </div>
+            ) : (
+              <div className="py-16">
+                <p className="mb-4 font-corps text-[17px] text-encre/80">
+                  Aucun produit trouvé.
+                </p>
+                <Link
+                  href="/boutique"
+                  className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
+                >
+                  Voir tous les produits
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
-
-        {/* Résultats de recherche */}
-        {params.recherche && (
-          <p className="mb-8 font-corps text-[17px] text-encre/80">
-            Résultats pour «{" "}
-            <span className="font-medium text-encre">{params.recherche}</span>{" "}
-            » ({produitsFiltres.length} produit{produitsFiltres.length > 1 ? "s" : ""})
-          </p>
-        )}
-
-        {/* Grille de produits */}
-        {produitsFiltres.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4">
-            {produitsFiltres.map((produit, index) => (
-              <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
-            ))}
-          </div>
-        ) : (
-          <div className="py-16">
-            <p className="mb-4 font-corps text-[17px] text-encre/80">
-              Aucun produit trouvé.
-            </p>
-            <Link
-              href="/boutique"
-              className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
-            >
-              Voir tous les produits
-            </Link>
-          </div>
-        )}
       </div>
     </div>
   );

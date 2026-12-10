@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getProduits } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
+import BoutiqueSidebar from "@/components/BoutiqueSidebar";
 import { categories, getSousCategorieBySlug, getCategorieBySlug } from "@/data/categories";
 
 export const revalidate = 60;
@@ -98,26 +99,35 @@ export default async function SousCategoriePage({ params }: PageProps) {
           </h1>
         </div>
 
-        {/* Grille de produits */}
-        {produitsFiltres.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4">
-            {produitsFiltres.map((produit, index) => (
-              <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
-            ))}
+        <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
+          <BoutiqueSidebar
+            produits={produitsTyped}
+            categorieActive={categorie.slug}
+            sousCategorieActive={sousCategorie.slug}
+          />
+          <div>
+            {/* Grille de produits */}
+            {produitsFiltres.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 xl:grid-cols-3">
+                {produitsFiltres.map((produit, index) => (
+                  <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
+                ))}
+              </div>
+            ) : (
+              <div className="py-16">
+                <p className="mb-4 font-corps text-[17px] text-encre/80">
+                  Aucun produit dans cette sous-catégorie pour le moment.
+                </p>
+                <Link
+                  href={`/boutique/${categorie.slug}`}
+                  className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
+                >
+                  Voir toute la catégorie {categorie.nom}
+                </Link>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="py-16">
-            <p className="mb-4 font-corps text-[17px] text-encre/80">
-              Aucun produit dans cette sous-catégorie pour le moment.
-            </p>
-            <Link
-              href={`/boutique/${categorie.slug}`}
-              className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
-            >
-              Voir toute la catégorie {categorie.nom}
-            </Link>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

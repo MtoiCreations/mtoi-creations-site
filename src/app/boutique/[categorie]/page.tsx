@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getProduits } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
+import BoutiqueSidebar from "@/components/BoutiqueSidebar";
 import { categories, getCategorieBySlug } from "@/data/categories";
 
 export const revalidate = 60;
@@ -78,47 +79,55 @@ export default async function CategoriePage({ params }: PageProps) {
           )}
         </div>
 
-        {/* Sous-catégories */}
-        {categorie.sousCategories && categorie.sousCategories.length > 0 && (
-          <div className="mb-10 flex flex-wrap gap-4 md:mb-16">
-            <Link
-              href={`/boutique/${categorie.slug}`}
-              className="rounded-[4px] bg-safran px-4 py-2 font-titre text-sm text-encre"
-            >
-              Tous
-            </Link>
-            {categorie.sousCategories.map((sousCat) => (
-              <Link
-                key={sousCat.id}
-                href={`/boutique/${categorie.slug}/${sousCat.slug}`}
-                className="rounded-[4px] border border-lichen/30 bg-lichen/10 px-4 py-2 font-titre text-sm text-lichen transition-colors hover:bg-lichen/20"
-              >
-                {sousCat.nom}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
+          <BoutiqueSidebar
+            produits={produitsTyped}
+            categorieActive={categorie.slug}
+          />
+          <div>
+            {/* Sous-catégories (téléphone et tablette ; sur ordinateur, dans la barre latérale) */}
+            {categorie.sousCategories && categorie.sousCategories.length > 0 && (
+              <div className="mb-10 flex flex-wrap gap-4 md:mb-16 lg:hidden">
+                <Link
+                  href={`/boutique/${categorie.slug}`}
+                  className="rounded-[4px] bg-safran px-4 py-2 font-titre text-sm text-encre"
+                >
+                  Tous
+                </Link>
+                {categorie.sousCategories.map((sousCat) => (
+                  <Link
+                    key={sousCat.id}
+                    href={`/boutique/${categorie.slug}/${sousCat.slug}`}
+                    className="rounded-[4px] border border-lichen/30 bg-lichen/10 px-4 py-2 font-titre text-sm text-lichen transition-colors hover:bg-lichen/20"
+                  >
+                    {sousCat.nom}
+                  </Link>
+                ))}
+              </div>
+            )}
 
-        {/* Grille de produits */}
-        {produitsFiltres.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4">
-            {produitsFiltres.map((produit, index) => (
-              <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
-            ))}
+            {/* Grille de produits */}
+            {produitsFiltres.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 xl:grid-cols-3">
+                {produitsFiltres.map((produit, index) => (
+                  <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
+                ))}
+              </div>
+            ) : (
+              <div className="py-16">
+                <p className="mb-4 font-corps text-[17px] text-encre/80">
+                  Aucun produit dans cette catégorie pour le moment.
+                </p>
+                <Link
+                  href="/boutique"
+                  className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
+                >
+                  Voir tous les produits
+                </Link>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="py-16">
-            <p className="mb-4 font-corps text-[17px] text-encre/80">
-              Aucun produit dans cette catégorie pour le moment.
-            </p>
-            <Link
-              href="/boutique"
-              className="font-titre font-medium text-framboise underline underline-offset-4 hover:text-framboise/80"
-            >
-              Voir tous les produits
-            </Link>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
