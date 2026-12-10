@@ -89,7 +89,9 @@ Interac flow (`POST /api/commandes`) was removed.
   `checkout.session.completed` moves `en_attente` → `payee`, decrements stock through the SQL
   function `decrementer_stock` (`supabase/decrementer-stock.sql`, never below 0) and sends the
   customer and owner emails (`src/lib/courrielsCommande.ts`); `checkout.session.expired` moves
-  `en_attente` → `annulee`. Transitions go through `passerDeStatut` (conditional update), so a
+  `en_attente` → `annulee`; `charge.refunded` (full refund only) sets the order to `annulee`
+  from any status (`annulerCommande`), found through the Checkout Session of the charge's
+  payment intent, and leaves stock untouched. Transitions go through `passerDeStatut` (conditional update), so a
   redelivered event does nothing. The Stripe destination uses the Snapshot payload style.
 - `/api/commandes` (GET) and `/api/commandes/[id]` (GET, PATCH) serve the admin UI and require
   the admin bearer token.

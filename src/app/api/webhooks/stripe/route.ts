@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
-import { decrementerStock, getCommandeById, passerDeStatut } from "@/lib/commandes";
+import { annulerCommande, decrementerStock, getCommandeById, passerDeStatut } from "@/lib/commandes";
 import { avertirPaiementSurCommandeAnnulee, envoyerCourrielsCommandePayee } from "@/lib/courrielsCommande";
 
 // Webhook Stripe (voir PLAN-WEBHOOK-STRIPE.md).
 // Route publique, mais seuls les messages signés par Stripe sont acceptés
 // (STRIPE_WEBHOOK_SECRET). Événements traités :
 // - checkout.session.completed : en_attente → payee, baisse du stock, courriels ;
-// - checkout.session.expired   : en_attente → annulee.
+// - checkout.session.expired   : en_attente → annulee ;
+// - charge.refunded            : remboursement complet → annulee (le stock n'est
+//   pas remis : l'article peut être déjà expédié ; la propriétaire l'ajuste).
 // Chaque passage de statut n'a lieu que si la commande est encore en_attente :
 // un événement reçu deux fois ne fait rien la deuxième fois.
 
@@ -40,6 +42,8 @@ export async function POST(request: NextRequest) {
       await paiementRecu(evenement.data.object as Stripe.Checkout.Session);
     } else if (evenement.type === "checkout.session.expired") {
       await sessionExpiree(evenement.data.object as Stripe.Checkout.Session);
+    } else if (evenement.type === "charge.refunded") {
+      await remboursement(evenement.data.object as Stripe.Charge);
     }
   } catch (error) {
     // Erreur avant le passage de statut (ex. Supabase indisponible) : Stripe
@@ -123,5 +127,36 @@ async function sessionExpiree(session: Stripe.Checkout.Session) {
   const commande = await passerDeStatut(commandeId, "en_attente", "annulee");
   if (commande) {
     console.info(`Webhook Stripe : commande ${commande.numeroCommande} annulée (paiement abandonné).`);
+  }
+}
+
+async function remboursement(charge: Stripe.Charge) {
+  // Remboursement partiel : la commande reste telle quelle.
+  if (!charge.refunded) {
+    console.info(
+      `Webhook Stripe : remboursement partiel (${charge.amount_refunded} ¢ sur ${charge.amount} ¢) de ${charge.id}, statut inchangé.`
+    );
+    return;
+  }
+
+  // Le paiement ne porte pas le numéro de commande : on le retrouve par la
+  // session de paiement, qui a commande_id dans ses métadonnées.
+  const paymentIntent =
+    typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntent) {
+    console.warn(`Webhook Stripe : remboursement de ${charge.id} sans paiement associé.`);
+    return;
+  }
+
+  const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntent, limit: 1 });
+  const commandeId = sessions.data[0]?.metadata?.commande_id;
+  if (!commandeId) {
+    console.warn(`Webhook Stripe : aucune commande trouvée pour le remboursement de ${charge.id}.`);
+    return;
+  }
+
+  const commande = await annulerCommande(commandeId);
+  if (commande) {
+    console.info(`Webhook Stripe : commande ${commande.numeroCommande} annulée (remboursement complet).`);
   }
 }

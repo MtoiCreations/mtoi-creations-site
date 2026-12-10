@@ -120,6 +120,22 @@ export async function passerDeStatut(
   return lignes.length > 0 ? mapCommandeDB(lignes[0]) : undefined;
 }
 
+// Passe une commande à « annulee » quel que soit son statut actuel, sauf si elle
+// l'est déjà. Retourne la commande modifiée, ou undefined si rien n'a changé.
+// Sert au remboursement complet reçu par le webhook Stripe.
+export async function annulerCommande(id: string): Promise<Commande | undefined> {
+  const { data, error } = await supabaseAdmin
+    .from("commandes")
+    .update({ statut: "annulee", updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .neq("statut", "annulee")
+    .select();
+
+  if (error) throw error;
+  const lignes = (data || []) as CommandeDB[];
+  return lignes.length > 0 ? mapCommandeDB(lignes[0]) : undefined;
+}
+
 // Annule les commandes par carte restées « en_attente » depuis plus de `heures`.
 // Normalement, Stripe envoie checkout.session.expired après 31 minutes et le webhook
 // les annule ; ceci rattrape un événement perdu. Retourne le nombre de commandes annulées.
