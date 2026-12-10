@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
-import { decrementerStock, passerDeStatut } from "@/lib/commandes";
-import { envoyerCourrielsCommandePayee } from "@/lib/courrielsCommande";
+import { decrementerStock, getCommandeById, passerDeStatut } from "@/lib/commandes";
+import { avertirPaiementSurCommandeAnnulee, envoyerCourrielsCommandePayee } from "@/lib/courrielsCommande";
 
 // Webhook Stripe (voir PLAN-WEBHOOK-STRIPE.md).
 // Route publique, mais seuls les messages signés par Stripe sont acceptés
@@ -64,9 +64,23 @@ async function paiementRecu(session: Stripe.Checkout.Session) {
 
   const commande = await passerDeStatut(commandeId, "en_attente", "payee");
   if (!commande) {
-    // Déjà payée (événement reçu deux fois, ou commande créée avant le webhook),
-    // annulée ou introuvable : rien à faire.
-    console.info(`Webhook Stripe : commande ${commandeId} non en attente, aucun traitement.`);
+    // Déjà payée (événement reçu deux fois) ou introuvable : rien à faire.
+    // Exception : une commande annulée (abandon ou nettoyage après 24 h) dont le
+    // paiement arrive quand même. L'argent est reçu : on prévient la propriétaire,
+    // qui décide (remettre la commande en « payée » à la main ou rembourser).
+    const actuelle = await getCommandeById(commandeId);
+    if (actuelle?.statut === "annulee") {
+      console.error(
+        `Webhook Stripe : paiement reçu pour la commande annulée ${actuelle.numeroCommande} (session ${session.id}). À vérifier.`
+      );
+      try {
+        await avertirPaiementSurCommandeAnnulee(actuelle, session.amount_total);
+      } catch (error) {
+        console.error("Webhook Stripe : avis de paiement sur commande annulée non envoyé.", error);
+      }
+    } else {
+      console.info(`Webhook Stripe : commande ${commandeId} non en attente, aucun traitement.`);
+    }
     return;
   }
 

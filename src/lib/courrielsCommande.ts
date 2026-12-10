@@ -156,3 +156,28 @@ export async function envoyerCourrielsCommandePayee(commande: Commande): Promise
     html: courrielProprietaire(commande),
   });
 }
+
+// Paiement reçu pour une commande déjà annulée : cas rare (paiement terminé juste
+// avant l'expiration, ou événement Stripe arrivé très en retard). Avis à la
+// propriétaire seulement ; aucun courriel à la cliente, aucune baisse de stock.
+export async function avertirPaiementSurCommandeAnnulee(
+  commande: Commande,
+  montantCents: number | null
+): Promise<void> {
+  if (!process.env.RESEND_API_KEY) return;
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const c = commande.client;
+  const montant = montantCents === null ? "inconnu" : formatPrice(montantCents / 100);
+
+  await resend.emails.send({
+    from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",
+    to: process.env.ORDERS_NOTIFICATION_EMAIL || "mtoicreations@hotmail.com",
+    subject: `À vérifier : paiement reçu pour la commande annulée ${commande.numeroCommande}`,
+    html: `<p>Stripe a confirmé un paiement pour une commande qui était déjà <strong>annulée</strong> sur le site.</p>
+           <p>Numéro : ${e(commande.numeroCommande)}</p>
+           <p>Client : ${e(c.prenom)} ${e(c.nom)} (${e(c.email)})</p>
+           <p>Montant payé : ${montant}</p>
+           <p>La cliente n'a reçu aucune confirmation et le stock n'a pas été modifié. Choisis : remettre la commande en « Payée » dans l'admin (puis ajuster le stock et écrire à la cliente), ou rembourser le paiement dans Stripe.</p>
+           <p><a href="${process.env.NEXT_PUBLIC_SITE_URL}/admin/commandes">Voir les commandes</a></p>`,
+  });
+}

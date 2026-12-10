@@ -80,7 +80,11 @@ Interac flow (`POST /api/commandes`) was removed.
   `livree`, `annulee`.
 - `/api/checkout` — creates the order in `en_attente`, then a Stripe session
   (`metadata.commande_id`, expires after 31 minutes). It sends no email. If the Stripe session
-  cannot be created, the order is set to `annulee`.
+  cannot be created, the order is set to `annulee`. At most 5 orders per IP per 15 minutes
+  (in memory; 429 otherwise; a 409 cart refusal does not count). Before creating an order it
+  cancels card orders still `en_attente` after 24 hours (`annulerCommandesEnAttentePerimees`),
+  a safety net for a lost `checkout.session.expired`; if a payment then arrives for an
+  `annulee` order, the webhook only emails the owner (no status, stock or customer email change).
 - `/api/webhooks/stripe` (public, Stripe-signed only, `STRIPE_WEBHOOK_SECRET`) —
   `checkout.session.completed` moves `en_attente` → `payee`, decrements stock through the SQL
   function `decrementer_stock` (`supabase/decrementer-stock.sql`, never below 0) and sends the

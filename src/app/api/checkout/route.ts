@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
-import { creerCommande, passerDeStatut } from '@/lib/commandes';
+import { creerCommande, passerDeStatut, annulerCommandesEnAttentePerimees } from '@/lib/commandes';
 import {
   lireProduitsPourCommande,
   accepteCommandesSurMesure,
@@ -47,6 +47,22 @@ interface LigneValidee {
 type Changement = ChangementPanier;
 
 const ID_VALIDE = /^[A-Za-z0-9_.-]{1,100}$/;
+
+// Limitation par adresse IP : au plus 5 commandes créées par 15 minutes. Ne compte
+// que les commandes réellement créées (un panier refusé en 409 ne compte pas).
+// En mémoire, donc propre à chaque instance de fonction Netlify : un frein, pas
+// une garantie.
+const FENETRE_MS = 15 * 60 * 1000;
+const COMMANDES_MAX = 5;
+const commandesParIp = new Map<string, number[]>();
+
+function commandesRecentes(ip: string): number[] {
+  const maintenant = Date.now();
+  const recentes = (commandesParIp.get(ip) || []).filter((t) => maintenant - t < FENETRE_MS);
+  commandesParIp.set(ip, recentes);
+  if (commandesParIp.size > 5000) commandesParIp.clear();
+  return recentes;
+}
 const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function generateOrderNumber(): string {
@@ -299,6 +315,24 @@ export async function POST(request: NextRequest) {
     const sousTotal = sousTotalCents / 100;
     const livraison = livraisonCents / 100;
     const total = totalCents / 100;
+
+    const ip = request.headers.get('x-nf-client-connection-ip')
+      || request.headers.get('x-forwarded-for')?.split(',')[0].trim()
+      || 'inconnue';
+    const recentes = commandesRecentes(ip);
+    if (recentes.length >= COMMANDES_MAX) {
+      return NextResponse.json(
+        { error: 'Trop de tentatives de paiement en peu de temps. Réessaie dans quelques minutes.' },
+        { status: 429 }
+      );
+    }
+    recentes.push(Date.now());
+
+    // Filet de sécurité : annule les commandes par carte restées en attente plus
+    // de 24 heures (Stripe aurait dû signaler leur expiration après 31 minutes).
+    await annulerCommandesEnAttentePerimees().catch((erreur) =>
+      console.error('Nettoyage des commandes en attente impossible :', erreur)
+    );
 
     const numeroCommande = generateOrderNumber();
 

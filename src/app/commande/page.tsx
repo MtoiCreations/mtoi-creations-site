@@ -150,6 +150,12 @@ export default function CommandePage() {
         return;
       }
 
+      if (response.status === 429) {
+        const data = await response.json().catch(() => null);
+        alert(data?.error || "Trop de tentatives de paiement. Réessaie dans quelques minutes.");
+        return;
+      }
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Erreur lors de la création du paiement");

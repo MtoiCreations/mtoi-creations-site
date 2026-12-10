@@ -120,6 +120,29 @@ export async function passerDeStatut(
   return lignes.length > 0 ? mapCommandeDB(lignes[0]) : undefined;
 }
 
+// Annule les commandes par carte restées « en_attente » depuis plus de `heures`.
+// Normalement, Stripe envoie checkout.session.expired après 31 minutes et le webhook
+// les annule ; ceci rattrape un événement perdu. Retourne le nombre de commandes annulées.
+export async function annulerCommandesEnAttentePerimees(heures = 24): Promise<number> {
+  const limite = new Date(Date.now() - heures * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from("commandes")
+    .update({ statut: "annulee", updated_at: new Date().toISOString() })
+    .eq("statut", "en_attente")
+    .eq("paiement_stripe", true)
+    .lt("created_at", limite)
+    .select("numero_commande");
+
+  if (error) throw error;
+  const annulees = (data || []) as { numero_commande: string }[];
+  if (annulees.length > 0) {
+    console.info(
+      `Commandes en attente depuis plus de ${heures} h annulées : ${annulees.map((c) => c.numero_commande).join(", ")}`
+    );
+  }
+  return annulees.length;
+}
+
 // Baisse le stock d'un produit par la fonction SQL decrementer_stock
 // (voir supabase/decrementer-stock.sql), sans descendre sous zéro.
 export async function decrementerStock(produitId: string, quantite: number): Promise<void> {
