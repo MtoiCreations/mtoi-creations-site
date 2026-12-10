@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCartStore } from "@/lib/store";
 import { categories } from "@/data/categories";
 import { ShoppingBag, Menu, X, Search, ChevronDown } from "lucide-react";
@@ -13,6 +13,11 @@ export default function Header() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const itemCount = useCartStore((state) => state.getItemCount());
+  // Le panier vient du localStorage, inconnu du serveur : la pastille n'apparaît
+  // qu'après le montage, sinon le HTML du serveur (panier vide) ne correspond pas
+  // au premier rendu du navigateur (erreur d'hydratation).
+  const [monte, setMonte] = useState(false);
+  useEffect(() => setMonte(true), []);
 
   return (
     <header className="sticky top-0 z-50 bg-fond border-b border-dashed border-encre/25">
@@ -96,7 +101,7 @@ export default function Header() {
               aria-label="Panier"
             >
               <ShoppingBag className="h-5 w-5" />
-              {itemCount > 0 && (
+              {monte && itemCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-safran text-encre text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
                   {itemCount}
                 </span>
