@@ -8,6 +8,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+const DOSSIERS_PERMIS = ["produits", "materiaux", "patrons"];
+
 export async function POST(request: NextRequest) {
   if (!verifierAdmin(request)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
@@ -26,8 +28,15 @@ export async function POST(request: NextRequest) {
     const base64 = buffer.toString("base64");
     const dataUri = `data:${file.type};base64,${base64}`;
 
+    // Dossier Cloudinary : liste fermée, pour que le formulaire ne puisse pas
+    // écrire n'importe où dans le compte. Par défaut, les photos de produits.
+    const dossierDemande = formData.get("dossier");
+    const dossier = DOSSIERS_PERMIS.includes(dossierDemande as string)
+      ? (dossierDemande as string)
+      : "produits";
+
     const result = await cloudinary.uploader.upload(dataUri, {
-      folder: "mtoi-creations/produits",
+      folder: `mtoi-creations/${dossier}`,
       transformation: [
         { width: 1200, height: 1200, crop: "limit" },
         { quality: "auto:good" },

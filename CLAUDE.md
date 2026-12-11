@@ -126,6 +126,56 @@ choices (`produitId`, `quantite`, `couleur`, `taille`, `varianteId`, `accessoire
   product snapshot at the billed price. Orders created before this change use `couleur` /
   `variante`; the admin orders page reads both shapes.
 
+### Atelier (matériel, patrons, prix de revient)
+
+A phone-first admin section replacing the owner's paper notebook; roadmap and the
+fabric model in `PLAN-ATELIER.md`. Step 1 (done): `/admin/materiel`, table `materiaux`
+(`supabase/atelier-01-materiaux.sql`, RLS closed like `commandes`), server access in
+`src/lib/materiaux.ts`, API `/api/admin/materiaux` and `/api/admin/materiaux/[id]`.
+Types, unit conversions, cost math and validation live in `src/lib/materiauxCalculs.ts`,
+which must stay free of Supabase imports (client pages use it). Fabric is stored as
+length in cm at full width (`laize_cm`), prices in integer cents. Photos go through
+`src/lib/adminTeleversement.ts`, which shrinks them in the browser (Netlify's 6 MB body
+limit) and posts to `/api/admin/upload` with a whitelisted `dossier`.
+
+Step 2 (done): `/admin/patrons` (read-only sheet at `[id]`, form at `nouveau` and
+`[id]/modifier`), table `patrons` (`supabase/atelier-02-patrons.sql`; pieces, supplies
+and steps are ordered JSONB lists), server access in `src/lib/patrons.ts`, pure types,
+validation and math in `src/lib/patronsCalculs.ts`. Piece sizes are stored in cm;
+`unite_mesure` is display only. Unit toggles in both forms keep the exact cm value of
+the displayed text, so switching units never accumulates rounding. New admin pages
+should call APIs through `appelAdmin` (`src/lib/adminApi.ts`).
+
+Step 3 (done): `/admin/calculateur` (`?patron=<id>` preselects). Pure math in
+`src/lib/prixCalculs.ts`: `placerPieces` packs pieces in rows across the fabric width
+(first-fit decreasing height), so the consumed length includes waste, which the owner
+bills; `calculerPrixDeRevient` adds supplies and labour (batch time once the batch size
+is reached). The hourly rate lives in `atelier_reglages`
+(`supabase/atelier-03-reglages.sql`, `/api/admin/atelier/reglages`), never in the public
+`settings` table.
+
+Step 4 (done): `/admin/carnet`, orders taken outside the site, in their own table
+`commandes_atelier` (`supabase/atelier-04-carnet.sql`), deliberately separate from the
+Stripe `commandes` table. Pure types, validation and `calculerDeduction` in
+`src/lib/carnetCalculs.ts`; server access in `src/lib/carnet.ts`; API
+`/api/admin/carnet` and `/api/admin/carnet/[id]` (PUT edits, PATCH carries the gestures
+`statut`, `deduire`, `restaurer`, `paiement`). Inventory is only ever changed through the
+SQL functions `atelier_deduire_inventaire` / `atelier_restaurer_inventaire` (one
+transaction each, at most one deduction per order, EXECUTE revoked from PUBLIC); the
+server recomputes the deduction itself, the page preview is indicative only.
+
+Step 5 (done): piece drawing. Pure geometry in `src/lib/dessinPatron.ts` (contour from
+points that are corners, smooth curve points or fillets of a given radius; symmetric pieces
+store only the right half, first and last points on the axis x = 0; seam allowance offset;
+fold clipping; `marquagesSvg` builds the SVG markup in cm used by the thumbnail
+`ApercuDessin`, the print page and the SVG download). The editor is
+`src/components/admin/EditeurDessin.tsx`, opened from `FormulairePatron`. A drawing lives in
+`pieces[].dessin` (no SQL change); `validerPatron` validates it and recomputes the piece's
+`largeurCm`/`hauteurCm` from it, seam allowance included. Real-size printing on Letter
+sheets at `/admin/patrons/[id]/imprimer` (AdminShell nav is `print:hidden`).
+`placerPieces` still packs bounding boxes, but returns each drawn piece's `contour` for the
+cutting diagram and counts its real area in the waste rate.
+
 ### Admin auth
 
 There's no session/cookie auth and no `middleware.ts`, so protection is per route. Every admin

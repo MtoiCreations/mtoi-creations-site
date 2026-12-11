@@ -17,6 +17,10 @@ import {
   ChevronRight,
   PauseCircle,
   PlayCircle,
+  Scissors,
+  BookOpen,
+  Calculator,
+  NotebookPen,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -307,6 +311,22 @@ export default function AdminPage() {
           </Link>
 
           <Link
+            href="/admin/carnet"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
+                <NotebookPen className="w-6 h-6 text-encre" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Carnet de commandes</h2>
+                <p className="text-sm text-encre/70">Commandes prises hors du site, et ventes</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
             href="/admin/produits"
             className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
           >
@@ -317,6 +337,54 @@ export default function AdminPage() {
               <div className="flex-1">
                 <h2 className="font-titre text-lg text-encre">Gérer les produits</h2>
                 <p className="text-sm text-encre/70">Ajouter, modifier ou supprimer des produits</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/materiel"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-lichen/15 rounded-full flex items-center justify-center">
+                <Scissors className="w-6 h-6 text-lichen" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Matériel et inventaire</h2>
+                <p className="text-sm text-encre/70">Tissus, fournitures et coût de revient</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/patrons"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
+                <BookOpen className="w-6 h-6 text-encre" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Patrons</h2>
+                <p className="text-sm text-encre/70">Pièces, fournitures et procédure de montage</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-encre/65" />
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/calculateur"
+            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-framboise/10 rounded-full flex items-center justify-center">
+                <Calculator className="w-6 h-6 text-framboise" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-titre text-lg text-encre">Prix de revient</h2>
+                <p className="text-sm text-encre/70">Tissu, fournitures et temps d&apos;un produit</p>
               </div>
               <ChevronRight className="w-5 h-5 text-encre/65" />
             </div>
