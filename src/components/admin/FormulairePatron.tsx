@@ -15,7 +15,7 @@ import {
   UniteMesure,
   depuisCmMesure,
   nouvelId,
-  versCmMesure,
+  lireMesure,
 } from "@/lib/patronsCalculs";
 
 // Formulaire partagé par « Nouveau patron » et « Modifier le patron ».
@@ -428,14 +428,14 @@ export default function FormulairePatron({ initial, libelleBouton, onEnregistrer
                       <label htmlFor={`l-${p.id}`} className={etiquette}>
                         Largeur ({libelleUnite})
                       </label>
-                      <input id={`l-${p.id}`} inputMode="decimal" value={p.largeur} onChange={(e) => majPiece(p.id, { largeur: e.target.value, largeurCm: versCmMesure(lireNombre(e.target.value), unite) })} className={champ} />
+                      <input id={`l-${p.id}`} inputMode="decimal" value={p.largeur} onChange={(e) => majPiece(p.id, { largeur: e.target.value, largeurCm: lireMesure(e.target.value, unite)?.cm ?? NaN })} className={champ} />
                     </div>
                     <span className="pb-2 text-encre/70">×</span>
                     <div>
                       <label htmlFor={`h-${p.id}`} className={etiquette}>
                         Hauteur ({libelleUnite})
                       </label>
-                      <input id={`h-${p.id}`} inputMode="decimal" value={p.hauteur} onChange={(e) => majPiece(p.id, { hauteur: e.target.value, hauteurCm: versCmMesure(lireNombre(e.target.value), unite) })} className={champ} />
+                      <input id={`h-${p.id}`} inputMode="decimal" value={p.hauteur} onChange={(e) => majPiece(p.id, { hauteur: e.target.value, hauteurCm: lireMesure(e.target.value, unite)?.cm ?? NaN })} className={champ} />
                     </div>
                   </div>
                   <button type="button" onClick={() => setEdition(p.id)} className={`${boutonSecondaire} mt-4 w-full py-2`}>

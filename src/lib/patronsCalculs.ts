@@ -71,6 +71,74 @@ export function depuisCmMesure(cm: number, unite: UniteMesure): number {
   return arrondir(unite === "po" ? cm / CM_PAR_PO : cm, 2);
 }
 
+// Un même patron mélange souvent les unités (une marge en pouces, une bande en
+// millimètres) : chaque champ de mesure accepte l'unité tapée avec le nombre.
+// L'unité du patron ne sert que de valeur par défaut. Tout reste stocké en cm.
+export type UniteSaisie = "cm" | "mm" | "po";
+
+export const UNITES_SAISIE: UniteSaisie[] = ["po", "cm", "mm"];
+
+const SUFFIXES: [RegExp, UniteSaisie][] = [
+  [/\s*(mm|millim[eè]tres?)$/, "mm"],
+  [/\s*(cm|centim[eè]tres?)$/, "cm"],
+  [/\s*(po|pouces?|in|inch|inches|"|''|″)$/, "po"],
+];
+
+// Lit une mesure tapée : « 12 », « 4,5 cm », « 12 mm », « 1 1/2 po », « 3/8" »,
+// « 1-1/2 ». Sans unité, c'est l'unité par défaut. Retourne la valeur en cm
+// (au dix-millième) et l'unité lue, ou null si le texte n'est pas une mesure.
+export function lireMesure(texte: string, defaut: UniteSaisie): { cm: number; unite: UniteSaisie } | null {
+  let s = texte.trim().toLowerCase().replace(/\s+/g, " ");
+  let unite = defaut;
+  for (const [re, u] of SUFFIXES) {
+    if (re.test(s)) {
+      s = s.replace(re, "").trim();
+      unite = u;
+      break;
+    }
+  }
+  const negatif = s.startsWith("-");
+  if (negatif) s = s.slice(1).trim();
+  s = s.replace(",", ".");
+  const m = s.match(/^(\d+(?:\.\d+)?|\.\d+)?(?:[ -]?(\d+)\/(\d+))?$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  let valeur = m[1] ? parseFloat(m[1]) : 0;
+  if (m[2]) {
+    const den = parseInt(m[3], 10);
+    if (!den) return null;
+    valeur += parseInt(m[2], 10) / den;
+  }
+  if (!Number.isFinite(valeur)) return null;
+  if (negatif) valeur = -valeur;
+  const cm = unite === "mm" ? valeur / 10 : unite === "po" ? valeur * CM_PAR_PO : valeur;
+  return { cm: arrondir(cm, 4), unite };
+}
+
+// Affiche une mesure (en cm) dans l'unité voulue, avec la virgule. Les pouces
+// tombant sur un seizième s'écrivent en fraction (« 1 1/2 », « 3/8 »).
+export function formaterMesure(cm: number, unite: UniteSaisie): string {
+  const signe = cm < 0 ? "-" : "";
+  const a = Math.abs(cm);
+  if (unite === "po") {
+    const po = a / CM_PAR_PO;
+    const seiziemes = Math.round(po * 16);
+    if (Math.abs(po * 16 - seiziemes) < 0.02) {
+      const entier = Math.floor(seiziemes / 16);
+      let num = seiziemes % 16;
+      let den = 16;
+      while (num > 0 && num % 2 === 0) {
+        num /= 2;
+        den /= 2;
+      }
+      if (num === 0) return `${signe}${entier}`;
+      return `${signe}${entier > 0 ? `${entier} ` : ""}${num}/${den}`;
+    }
+    return signe + String(arrondir(po, 3)).replace(".", ",");
+  }
+  const v = unite === "mm" ? arrondir(a * 10, 1) : arrondir(a, 2);
+  return signe + String(v).replace(".", ",");
+}
+
 export function nouvelId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
