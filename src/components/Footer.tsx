@@ -60,8 +60,11 @@ export default function Footer() {
             <h2 className="mb-4 font-titre text-xl text-fond">Contact</h2>
             <ul className="space-y-2">
               <li>
-                <a href="mailto:mtoicreations@hotmail.com" className={`${lien} break-words`}>
-                  mtoicreations@hotmail.com
+                {/* <wbr /> : l'adresse passe à la ligne avant le « @ » plutôt qu'au milieu d'un mot. */}
+                <a href="mailto:mtoicreations@hotmail.com" className={lien}>
+                  mtoicreations
+                  <wbr />
+                  @hotmail.com
                 </a>
               </li>
               <li>
