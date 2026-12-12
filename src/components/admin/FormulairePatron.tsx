@@ -165,10 +165,11 @@ export default function FormulairePatron({ initial, libelleBouton, onEnregistrer
   const majPiece = (id: string, champ: Partial<PieceForm>) =>
     setPieces((ps) => ps.map((p) => (p.id === id ? { ...p, ...champ } : p)));
   // Le dessin fixe les dimensions de la pièce (marge comprise).
-  const terminerDessin = (id: string, dessin: DessinPiece) => {
+  const terminerDessin = (id: string, dessin: DessinPiece, quantite: number) => {
     const { largeurCm, hauteurCm } = dimensionsDessin(dessin);
     majPiece(id, {
       dessin,
+      quantite: String(quantite),
       largeurCm,
       hauteurCm,
       largeur: enTexte(depuisCmMesure(largeurCm, unite)),
@@ -261,7 +262,8 @@ export default function FormulairePatron({ initial, libelleBouton, onEnregistrer
           initial={pieceEditee.dessin}
           largeurCm={pieceEditee.largeurCm}
           hauteurCm={pieceEditee.hauteurCm}
-          onTerminer={(d) => terminerDessin(pieceEditee.id, d)}
+          quantite={Math.round(lireNombre(pieceEditee.quantite)) || 1}
+          onTerminer={(d, q) => terminerDessin(pieceEditee.id, d, q)}
           onAnnuler={() => setEdition(null)}
         />
       )}

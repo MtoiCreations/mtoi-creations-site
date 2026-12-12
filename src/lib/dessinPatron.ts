@@ -27,7 +27,35 @@ export interface DessinPiece {
   // Marge de couture ajoutée autour du trait dessiné (0 = le trait est la coupe).
   margeCm: number;
   droitFil: "vertical" | "horizontal";
+  // Tracés à l'intérieur de la pièce (pliure, couture, repère de placement) et
+  // repères ponctuels (boutonnière, bouton, texte). Coordonnées de la pièce
+  // entière : sur une pièce symétrique, ils ne sont pas reflétés.
+  lignes?: LigneDessin[];
+  reperes?: RepereDessin[];
 }
+
+export type TypeLigne = "pliure" | "couture" | "repere";
+
+export const TYPES_LIGNE: { valeur: TypeLigne; libelle: string }[] = [
+  { valeur: "pliure", libelle: "Pliure" },
+  { valeur: "couture", libelle: "Couture" },
+  { valeur: "repere", libelle: "Repère" },
+];
+
+export interface LigneDessin {
+  type: TypeLigne;
+  points: Pt[]; // ligne ouverte, au moins deux points
+}
+
+export type RepereDessin =
+  | { type: "boutonniere"; x: number; y: number; longueurCm: number; sens: "horizontal" | "vertical" }
+  | { type: "bouton"; x: number; y: number; diametreCm: number }
+  | { type: "texte"; x: number; y: number; texte: string };
+
+export const LIMITE_LIGNES = 40;
+export const LIMITE_POINTS_LIGNE = 50;
+export const LIMITE_REPERES = 60;
+export const LIMITE_TEXTE_REPERE = 60;
 
 export interface Pt {
   x: number;
@@ -381,6 +409,80 @@ export function geometrieImprimee(d: DessinPiece, g = geometrie(d)) {
   return { auPli, coupe, contour, crans, boite: boite(coupe) };
 }
 
+// Garde la partie d'une ligne ouverte où x ≥ 0 (pièce imprimée au pli) ; une
+// ligne qui traverse l'axe peut donner plusieurs morceaux.
+export function couperLigneAuPli(points: Pt[]): Pt[][] {
+  const morceaux: Pt[][] = [];
+  let courant: Pt[] = [];
+  points.forEach((b, i) => {
+    const bDedans = b.x >= -EPS;
+    if (i > 0) {
+      const a = points[i - 1];
+      const aDedans = a.x >= -EPS;
+      if (aDedans !== bDedans) {
+        const t = a.x / (a.x - b.x);
+        const coupe = { x: 0, y: a.y + (b.y - a.y) * t };
+        if (aDedans) {
+          courant.push(coupe);
+          morceaux.push(courant);
+          courant = [];
+        } else {
+          courant = [coupe];
+        }
+      }
+    }
+    if (bDedans) courant.push(b);
+  });
+  if (courant.length > 0) morceaux.push(courant);
+  return morceaux.filter((m) => m.length >= 2);
+}
+
+// Lignes intérieures et repères, en SVG (unités : cm). « e » est l'épaisseur
+// de base du trait ; l'éditeur passe un pixel écran, l'impression 0,3 mm.
+export function marquesInterieuresSvg(d: DessinPiece, e: number, couleur = "#2E1A24", auPli = false): string {
+  const f = (n: number) => String(Math.round(n * 1000) / 1000);
+  const morceaux: string[] = [];
+  const styles: Record<TypeLigne, string> = {
+    // Trait mixte, comme l'axe d'une pièce au pli.
+    pliure: `stroke-width="${f(e * 1.4)}" stroke-dasharray="${f(e * 14)} ${f(e * 4)} ${f(e * 2)} ${f(e * 4)}"`,
+    // Tirets plus longs et plus espacés que la ligne de couture du contour.
+    couture: `stroke-width="${f(e * 1.2)}" stroke-dasharray="${f(e * 12)} ${f(e * 7)}"`,
+    repere: `stroke-width="${f(e)}"`,
+  };
+  for (const l of d.lignes ?? []) {
+    const parties = auPli ? couperLigneAuPli(l.points) : [l.points];
+    for (const pts of parties) {
+      morceaux.push(
+        `<path d="${cheminSvg(pts, false)}" fill="none" stroke="${couleur}" ${styles[l.type]} stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    }
+  }
+  for (const r of d.reperes ?? []) {
+    if (auPli && r.x < -EPS) continue;
+    if (r.type === "boutonniere") {
+      const demi = r.longueurCm / 2;
+      const barre = Math.min(0.5, r.longueurCm / 3) / 2;
+      const chemin =
+        r.sens === "horizontal"
+          ? `M${f(r.x - demi)} ${f(r.y)}H${f(r.x + demi)}M${f(r.x - demi)} ${f(r.y - barre)}V${f(r.y + barre)}M${f(r.x + demi)} ${f(r.y - barre)}V${f(r.y + barre)}`
+          : `M${f(r.x)} ${f(r.y - demi)}V${f(r.y + demi)}M${f(r.x - barre)} ${f(r.y - demi)}H${f(r.x + barre)}M${f(r.x - barre)} ${f(r.y + demi)}H${f(r.x + barre)}`;
+      morceaux.push(`<path d="${chemin}" fill="none" stroke="${couleur}" stroke-width="${f(e * 1.6)}" stroke-linecap="round"/>`);
+    } else if (r.type === "bouton") {
+      const rayon = r.diametreCm / 2;
+      const bras = rayon * 0.7;
+      morceaux.push(
+        `<circle cx="${f(r.x)}" cy="${f(r.y)}" r="${f(rayon)}" fill="none" stroke="${couleur}" stroke-width="${f(e * 1.2)}"/>` +
+          `<path d="M${f(r.x - bras)} ${f(r.y)}H${f(r.x + bras)}M${f(r.x)} ${f(r.y - bras)}V${f(r.y + bras)}" stroke="${couleur}" stroke-width="${f(e)}"/>`
+      );
+    } else {
+      morceaux.push(
+        `<text x="${f(r.x)}" y="${f(r.y - 0.25)}" font-size="0.9" fill="${couleur}" font-family="sans-serif" text-anchor="middle">${echapper(r.texte)}</text>`
+      );
+    }
+  }
+  return morceaux.join("");
+}
+
 export function marquagesSvg(d: DessinPiece, o: OptionsMarquage): string {
   const g = geometrie(d);
   const imp = o.auPli ? geometrieImprimee(d, g) : { coupe: g.coupe, contour: g.contour, crans: g.crans, boite: g.boite };
@@ -407,6 +509,8 @@ export function marquagesSvg(d: DessinPiece, o: OptionsMarquage): string {
       `<line x1="${f(c.a.x)}" y1="${f(c.a.y)}" x2="${f(c.b.x)}" y2="${f(c.b.y)}" stroke="${trait}" stroke-width="${f(e * 1.6)}"/>`
     );
   }
+
+  morceaux.push(marquesInterieuresSvg(d, e, trait, o.auPli));
 
   // Pli : trait mixte le long de l'axe, et flèches vers le pli.
   if (o.auPli) {
@@ -525,14 +629,82 @@ export function validerDessin(v: unknown): DessinPiece | undefined | null {
   const marge = b.margeCm === undefined ? 0 : nombreFini(b.margeCm);
   if (marge === undefined || marge < 0 || marge > 10) return null;
 
+  const lignes = validerLignes(b.lignes);
+  const reperes = validerReperes(b.reperes);
+  if (lignes === null || reperes === null) return null;
+
   const dessin: DessinPiece = {
     points,
     symetrique,
     surLePli: symetrique && b.surLePli === true,
     margeCm: r4(marge),
     droitFil: b.droitFil === "horizontal" ? "horizontal" : "vertical",
+    ...(lignes.length > 0 ? { lignes } : {}),
+    ...(reperes.length > 0 ? { reperes } : {}),
   };
   const { largeurCm, hauteurCm } = dimensionsDessin(dessin);
   if (!(largeurCm > 0) || !(hauteurCm > 0)) return null;
   return dessin;
+}
+
+function coordonnee(v: unknown): number | undefined {
+  const n = nombreFini(v);
+  return n === undefined || Math.abs(n) > 1000 ? undefined : r4(n);
+}
+
+function mesurePositive(v: unknown, max: number): number | undefined {
+  const n = nombreFini(v);
+  return n === undefined || n <= 0 || n > max ? undefined : r4(n);
+}
+
+// Liste vide si absente ; null si invalide.
+function validerLignes(v: unknown): LigneDessin[] | null {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > LIMITE_LIGNES) return null;
+  const lignes: LigneDessin[] = [];
+  for (const brut of v as unknown[]) {
+    if (!brut || typeof brut !== "object") return null;
+    const l = brut as Record<string, unknown>;
+    if (l.type !== "pliure" && l.type !== "couture" && l.type !== "repere") return null;
+    if (!Array.isArray(l.points) || l.points.length < 2 || l.points.length > LIMITE_POINTS_LIGNE) return null;
+    const points: Pt[] = [];
+    for (const p of l.points as unknown[]) {
+      if (!p || typeof p !== "object") return null;
+      const x = coordonnee((p as Record<string, unknown>).x);
+      const y = coordonnee((p as Record<string, unknown>).y);
+      if (x === undefined || y === undefined) return null;
+      points.push({ x, y });
+    }
+    lignes.push({ type: l.type, points });
+  }
+  return lignes;
+}
+
+function validerReperes(v: unknown): RepereDessin[] | null {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > LIMITE_REPERES) return null;
+  const reperes: RepereDessin[] = [];
+  for (const brut of v as unknown[]) {
+    if (!brut || typeof brut !== "object") return null;
+    const r = brut as Record<string, unknown>;
+    const x = coordonnee(r.x);
+    const y = coordonnee(r.y);
+    if (x === undefined || y === undefined) return null;
+    if (r.type === "boutonniere") {
+      const longueurCm = mesurePositive(r.longueurCm, 50);
+      if (longueurCm === undefined) return null;
+      reperes.push({ type: "boutonniere", x, y, longueurCm, sens: r.sens === "vertical" ? "vertical" : "horizontal" });
+    } else if (r.type === "bouton") {
+      const diametreCm = mesurePositive(r.diametreCm, 20);
+      if (diametreCm === undefined) return null;
+      reperes.push({ type: "bouton", x, y, diametreCm });
+    } else if (r.type === "texte") {
+      const texte = typeof r.texte === "string" ? r.texte.trim().slice(0, LIMITE_TEXTE_REPERE) : "";
+      if (!texte) return null;
+      reperes.push({ type: "texte", x, y, texte });
+    } else {
+      return null;
+    }
+  }
+  return reperes;
 }

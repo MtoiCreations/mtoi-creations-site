@@ -3,17 +3,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { arrondir } from "@/lib/materiauxCalculs";
-import { UniteMesure, versCmMesure } from "@/lib/patronsCalculs";
+import { UNITES_SAISIE, UniteMesure, UniteSaisie, formaterMesure, lireMesure } from "@/lib/patronsCalculs";
 import {
   DessinPiece,
   FormeDepart,
+  LIMITE_LIGNES,
   LIMITE_POINTS,
+  LIMITE_POINTS_LIGNE,
+  LIMITE_REPERES,
+  LIMITE_TEXTE_REPERE,
+  LigneDessin,
   PointDessin,
   Pt,
+  RepereDessin,
+  TYPES_LIGNE,
+  TypeLigne,
   cheminSvg,
   dimensionsDessin,
   formeDeDepart,
   geometrie,
+  marquesInterieuresSvg,
   pointsComplets,
 } from "@/lib/dessinPatron";
 
@@ -21,7 +30,10 @@ import {
 // - toucher un point le sélectionne, le glisser le déplace (aimanté à la grille);
 // - toucher un petit « + » entre deux points en ajoute un;
 // - glisser ailleurs déplace la vue, pincer zoome;
-// - les valeurs exactes se tapent dans le panneau du bas.
+// - les valeurs exactes se tapent dans le panneau du bas, dans l'unité voulue
+//   (« 1 1/2 po », « 12 mm », « 4,5 cm »);
+// - trois onglets : le contour, les lignes intérieures (pliure, couture, repère)
+//   et les repères ponctuels (boutonnière, bouton, texte).
 
 interface Props {
   nomPiece: string;
@@ -30,7 +42,9 @@ interface Props {
   // Dimensions déjà saisies (cm), proposées pour la forme de départ.
   largeurCm?: number;
   hauteurCm?: number;
-  onTerminer: (dessin: DessinPiece) => void;
+  // Nombre de pièces à couper, imprimé sur la pièce (« Couper 2 »).
+  quantite: number;
+  onTerminer: (dessin: DessinPiece, quantite: number) => void;
   onAnnuler: () => void;
 }
 
@@ -44,24 +58,18 @@ const PAS_PO = [1 / 16, 1 / 8, 1 / 4];
 const MARGES_CM = [0, 0.6, 1, 1.5];
 const MARGES_PO = [0, 1 / 4, 3 / 8, 1 / 2, 5 / 8];
 
-function lire(s: string): number {
-  const n = parseFloat(s.replace(",", ".").replace(/\s/g, ""));
-  return Number.isFinite(n) ? n : NaN;
-}
-
 // Affichage d'une mesure en cm, dans l'unité du patron.
-function mesure(cm: number, unite: UniteMesure): string {
-  const v = unite === "po" ? arrondir(cm / 2.54, 3) : arrondir(cm, 2);
-  return String(v).replace(".", ",");
-}
+const mesure = (cm: number, unite: UniteMesure) => formaterMesure(cm, unite);
 
 function fractionPo(po: number): string {
   const huitiemes: Record<number, string> = { 0.0625: "1/16", 0.125: "1/8", 0.25: "1/4", 0.375: "3/8", 0.5: "1/2", 0.625: "5/8" };
   return huitiemes[po] ?? String(po).replace(".", ",");
 }
 
-// Champ numérique qui garde le texte pendant la frappe et n'applique la valeur
-// qu'à la sortie du champ (ou à « Entrée »).
+// Champ de mesure qui garde le texte pendant la frappe et n'applique la valeur
+// qu'à la sortie du champ (ou à « Entrée »). Chaque champ a sa propre unité :
+// celle du patron au départ, puis celle qu'on tape (« 12 mm ») ou qu'on choisit
+// avec le petit bouton à côté du libellé.
 function ChampMesure({
   id,
   libelle,
@@ -77,22 +85,37 @@ function ChampMesure({
   desactive?: boolean;
   onValider: (cm: number) => void;
 }) {
-  const [texte, setTexte] = useState(mesure(valeurCm, unite));
-  useEffect(() => setTexte(mesure(valeurCm, unite)), [valeurCm, unite]);
+  const [u, setU] = useState<UniteSaisie>(unite);
+  const [texte, setTexte] = useState(formaterMesure(valeurCm, unite));
+  useEffect(() => setTexte(formaterMesure(valeurCm, u)), [valeurCm, u]);
   const valider = () => {
-    const n = lire(texte);
-    if (Number.isNaN(n)) return setTexte(mesure(valeurCm, unite));
-    const cm = versCmMesure(n, unite);
-    if (Math.abs(cm - valeurCm) > 1e-4) onValider(cm);
+    const lu = lireMesure(texte, u);
+    if (!lu) return setTexte(formaterMesure(valeurCm, u));
+    if (lu.unite !== u) setU(lu.unite);
+    if (Math.abs(lu.cm - valeurCm) > 1e-4) onValider(lu.cm);
+    else setTexte(formaterMesure(valeurCm, lu.unite));
   };
+  const suivante = UNITES_SAISIE[(UNITES_SAISIE.indexOf(u) + 1) % UNITES_SAISIE.length];
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm text-encre/70">
-        {libelle} ({unite})
-      </label>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm text-encre/70">
+          {libelle}
+        </label>
+        <button
+          type="button"
+          onClick={() => setU(suivante)}
+          disabled={desactive}
+          aria-label={`Unité ${u}, passer en ${suivante}`}
+          className="min-w-[2.5rem] rounded border border-encre/25 bg-surface px-2 py-0.5 text-xs text-encre disabled:opacity-50"
+        >
+          {u}
+        </button>
+      </div>
       <input
         id={id}
-        inputMode="decimal"
+        inputMode="text"
+        autoComplete="off"
         value={texte}
         disabled={desactive}
         onChange={(e) => setTexte(e.target.value)}
@@ -109,18 +132,58 @@ function ChampMesure({
   );
 }
 
+// Champ de texte appliqué à la sortie du champ (texte d'un repère).
+function ChampTexte({ id, libelle, valeur, onValider }: { id: string; libelle: string; valeur: string; onValider: (t: string) => void }) {
+  const [texte, setTexte] = useState(valeur);
+  useEffect(() => setTexte(valeur), [valeur]);
+  const valider = () => {
+    const t = texte.trim().slice(0, LIMITE_TEXTE_REPERE);
+    if (!t) return setTexte(valeur);
+    if (t !== valeur) onValider(t);
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm text-encre/70">
+        {libelle}
+      </label>
+      <input
+        id={id}
+        value={texte}
+        maxLength={LIMITE_TEXTE_REPERE}
+        onChange={(e) => setTexte(e.target.value)}
+        onBlur={valider}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            valider();
+          }
+        }}
+        className={champ}
+      />
+    </div>
+  );
+}
+
 interface Vue {
   s: number; // pixels par cm
   tx: number;
   ty: number;
 }
 
+type Mode = "contour" | "lignes" | "reperes";
+type TypeRepere = RepereDessin["type"];
+
+const LIBELLES_REPERE: Record<TypeRepere, string> = { boutonniere: "Boutonnière", bouton: "Bouton", texte: "Texte" };
+
 type Geste =
   | { type: "point"; index: number; depart: Pt; origine: PointDessin; deplace: boolean }
+  | { type: "lpoint"; ligne: number; index: number; depart: Pt; origine: Pt; deplace: boolean }
+  | { type: "repere"; index: number; depart: Pt; origine: Pt; deplace: boolean }
   | { type: "vue"; depart: Pt; vue: Vue; deplace: boolean }
   | { type: "pince"; distance: number; centre: Pt; vue: Vue };
 
-export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hauteurCm, onTerminer, onAnnuler }: Props) {
+export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hauteurCm, quantite: quantiteInitiale, onTerminer, onAnnuler }: Props) {
+  const [quantite, setQuantite] = useState(Math.min(99, Math.max(1, Math.round(quantiteInitiale) || 1)));
   // ----- Forme de départ (pièce sans dessin) -----
   const [depart, setDepart] = useState(!initial);
   const [forme, setForme] = useState<FormeDepart>("rectangle");
@@ -156,6 +219,12 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
   }, []);
 
   const [selection, setSelection] = useState<number | null>(null);
+  const [mode, setMode] = useState<Mode>("contour");
+  const [ligneSel, setLigneSel] = useState<{ ligne: number; point: number } | null>(null);
+  const [ligneEnCours, setLigneEnCours] = useState<LigneDessin | null>(null);
+  const [typeNouvelleLigne, setTypeNouvelleLigne] = useState<TypeLigne>("pliure");
+  const [repereSel, setRepereSel] = useState<number | null>(null);
+  const [placement, setPlacement] = useState<TypeRepere | null>(null);
   const [pasIndex, setPasIndex] = useState(1);
   const pas = unite === "po" ? PAS_PO[pasIndex] * 2.54 : PAS_CM[pasIndex];
 
@@ -167,13 +236,24 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
     setApercu(null);
   };
 
+  const toutDeselectionner = () => {
+    setSelection(null);
+    setLigneSel(null);
+    setRepereSel(null);
+  };
   const annulerGeste = () => {
     setEtat((e) => ({ ...e, position: Math.max(0, e.position - 1) }));
-    setSelection(null);
+    toutDeselectionner();
   };
   const refaire = () => {
     setEtat((e) => ({ ...e, position: Math.min(e.historique.length - 1, e.position + 1) }));
-    setSelection(null);
+    toutDeselectionner();
+  };
+  const changerMode = (m: Mode) => {
+    setMode(m);
+    toutDeselectionner();
+    setLigneEnCours(null);
+    setPlacement(null);
   };
 
   const commencer = () => {
@@ -186,6 +266,9 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
       surLePli: false,
       margeCm: dessin?.margeCm ?? 0,
       droitFil: dessin?.droitFil ?? "vertical",
+      // Les lignes et repères déjà placés restent (« Annuler » ramène tout).
+      ...(dessin?.lignes ? { lignes: dessin.lignes } : {}),
+      ...(dessin?.reperes ? { reperes: dessin.reperes } : {}),
     };
     appliquer(nouveau);
     setSelection(null);
@@ -251,6 +334,65 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
 
   const modifierPoint = (i: number, modif: Partial<PointDessin>) => dessin && appliquer(avecPoint(dessin, i, modif));
 
+  // ----- Lignes intérieures et repères -----
+  const net = (p: Pt): Pt => ({ x: arrondir(p.x, 4), y: arrondir(p.y, 4) });
+
+  const avecPointLigne = (d: DessinPiece, li: number, pi: number, p: Pt): DessinPiece => ({
+    ...d,
+    lignes: (d.lignes ?? []).map((l, k) => (k !== li ? l : { ...l, points: l.points.map((q, j) => (j === pi ? net(p) : q)) })),
+  });
+
+  const avecRepere = (d: DessinPiece, ri: number, modif: Partial<RepereDessin>): DessinPiece => ({
+    ...d,
+    reperes: (d.reperes ?? []).map((r, k) => (k !== ri ? r : ({ ...r, ...modif } as RepereDessin))),
+  });
+
+  const terminerLigne = () => {
+    if (!dessin || !ligneEnCours || ligneEnCours.points.length < 2) return;
+    const lignes = [...(dessin.lignes ?? []), ligneEnCours];
+    appliquer({ ...dessin, lignes });
+    setLigneEnCours(null);
+    setLigneSel({ ligne: lignes.length - 1, point: ligneEnCours.points.length - 1 });
+  };
+
+  const supprimerLigne = (li: number) => {
+    if (!dessin) return;
+    const lignes = (dessin.lignes ?? []).filter((_, k) => k !== li);
+    appliquer({ ...dessin, lignes: lignes.length > 0 ? lignes : undefined });
+    setLigneSel(null);
+  };
+
+  const retirerPointLigne = (li: number, pi: number) => {
+    if (!dessin) return;
+    const l = dessin.lignes?.[li];
+    if (!l || l.points.length <= 2) return;
+    appliquer({ ...dessin, lignes: dessin.lignes!.map((x, k) => (k !== li ? x : { ...x, points: x.points.filter((_, j) => j !== pi) })) });
+    setLigneSel({ ligne: li, point: Math.max(0, pi - 1) });
+  };
+
+  const placerRepere = (type: TypeRepere, p: Pt) => {
+    if (!dessin || (dessin.reperes?.length ?? 0) >= LIMITE_REPERES) return;
+    const { x, y } = net(p);
+    const enPo = unite === "po";
+    const repere: RepereDessin =
+      type === "boutonniere"
+        ? { type, x, y, longueurCm: enPo ? 1.905 : 2, sens: "horizontal" }
+        : type === "bouton"
+          ? { type, x, y, diametreCm: enPo ? 1.5875 : 1.5 }
+          : { type, x, y, texte: "Texte" };
+    const reperes = [...(dessin.reperes ?? []), repere];
+    appliquer({ ...dessin, reperes });
+    setRepereSel(reperes.length - 1);
+    setPlacement(null);
+  };
+
+  const supprimerRepere = (ri: number) => {
+    if (!dessin) return;
+    const reperes = (dessin.reperes ?? []).filter((_, k) => k !== ri);
+    appliquer({ ...dessin, reperes: reperes.length > 0 ? reperes : undefined });
+    setRepereSel(null);
+  };
+
   const changerType = (i: number, type: "pointe" | "arrondi" | "rayon") => {
     if (!dessin) return;
     const p = dessin.points[i];
@@ -315,8 +457,20 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
     }
     if (pointeurs.current.size > 2) return;
 
-    const cible = (e.target as Element).closest("[data-point],[data-milieu]");
-    if (cible?.hasAttribute("data-point")) {
+    const cible = (e.target as Element).closest("[data-point],[data-milieu],[data-lpoint],[data-repere]");
+    if (cible?.hasAttribute("data-lpoint")) {
+      const [ligne, index] = cible.getAttribute("data-lpoint")!.split(":").map(Number);
+      const origine = dessin.lignes?.[ligne]?.points[index];
+      if (!origine) return;
+      setLigneSel({ ligne, point: index });
+      geste.current = { type: "lpoint", ligne, index, depart: p, origine, deplace: false };
+    } else if (cible?.hasAttribute("data-repere")) {
+      const index = Number(cible.getAttribute("data-repere"));
+      const r = dessin.reperes?.[index];
+      if (!r) return;
+      setRepereSel(index);
+      geste.current = { type: "repere", index, depart: p, origine: { x: r.x, y: r.y }, deplace: false };
+    } else if (cible?.hasAttribute("data-point")) {
       const index = Number(cible.getAttribute("data-point"));
       setSelection(index);
       geste.current = { type: "point", index, depart: p, origine: dessin.points[index], deplace: false };
@@ -369,6 +523,10 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
 
     if (g.type === "vue") {
       setVue({ ...g.vue, tx: g.vue.tx + dx, ty: g.vue.ty + dy });
+    } else if (g.type === "lpoint" || g.type === "repere") {
+      const q = { x: aimanter(g.origine.x + dx / vue.s), y: aimanter(g.origine.y + dy / vue.s) };
+      setApercu(g.type === "lpoint" ? avecPointLigne(dessin, g.ligne, g.index, q) : avecRepere(dessin, g.index, q));
+      setCoordonnees(q);
     } else {
       const x = aimanter(g.origine.x + dx / vue.s);
       const y = aimanter(g.origine.y + dy / vue.s);
@@ -391,8 +549,21 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
     }
     geste.current = null;
     setCoordonnees(null);
-    if (g?.type === "point" && g.deplace && apercuRef.current) appliquer(apercuRef.current);
-    else if (g?.type === "vue" && !g.deplace) setSelection(null);
+    if ((g?.type === "point" || g?.type === "lpoint" || g?.type === "repere") && g.deplace && apercuRef.current) {
+      appliquer(apercuRef.current);
+    } else if (g?.type === "vue" && !g.deplace) {
+      // Un simple toucher : ajoute un point à la ligne en cours, place un
+      // repère, ou désélectionne.
+      const m = monde(g.depart);
+      const q = { x: aimanter(m.x), y: aimanter(m.y) };
+      if (mode === "lignes" && ligneEnCours) {
+        if (ligneEnCours.points.length < LIMITE_POINTS_LIGNE) setLigneEnCours({ ...ligneEnCours, points: [...ligneEnCours.points, q] });
+      } else if (mode === "reperes" && placement) {
+        placerRepere(placement, q);
+      } else {
+        toutDeselectionner();
+      }
+    }
     setApercu(null);
   };
 
@@ -519,6 +690,230 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
     return { prec: d(prec), suiv: d(suiv) };
   })();
 
+  const choixTypeLigne = (actuel: TypeLigne, choisir: (t: TypeLigne) => void) => (
+    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Type de ligne">
+      {TYPES_LIGNE.map(({ valeur, libelle }) => (
+        <button
+          key={valeur}
+          type="button"
+          role="radio"
+          aria-checked={actuel === valeur}
+          onClick={() => choisir(valeur)}
+          className={`flex flex-col items-center gap-1 rounded border py-2 text-sm ${actuel === valeur ? boutonActif : "border-encre/25 bg-surface"}`}
+        >
+          <svg viewBox="0 0 60 6" className="h-2 w-14" aria-hidden="true">
+            <line
+              x1="2"
+              y1="3"
+              x2="58"
+              y2="3"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeDasharray={valeur === "pliure" ? "14 4 2 4" : valeur === "couture" ? "12 7" : undefined}
+            />
+          </svg>
+          {libelle}
+        </button>
+      ))}
+    </div>
+  );
+
+  const panneauLignes = () => {
+    const lignes = affiche.lignes ?? [];
+    if (ligneEnCours) {
+      const n = ligneEnCours.points.length;
+      return (
+        <div className="space-y-4">
+          <p className="text-sm text-encre/70">
+            Touchez la pièce pour placer les points de la ligne ({n} placé{n > 1 ? "s" : ""}). Glissez pour déplacer la vue.
+          </p>
+          {choixTypeLigne(ligneEnCours.type, (t) => setLigneEnCours({ ...ligneEnCours, type: t }))}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setLigneEnCours({ ...ligneEnCours, points: ligneEnCours.points.slice(0, -1) })}
+              disabled={n === 0}
+              className={bouton}
+            >
+              <Undo2 className="h-4 w-4" /> Dernier point
+            </button>
+            <button type="button" onClick={() => setLigneEnCours(null)} className={bouton}>
+              Annuler la ligne
+            </button>
+          </div>
+          <button type="button" onClick={terminerLigne} disabled={n < 2} className="w-full rounded bg-safran py-3 font-titre text-base text-encre disabled:opacity-40">
+            Terminer la ligne
+          </button>
+        </div>
+      );
+    }
+    const ligne = ligneSel ? lignes[ligneSel.ligne] : undefined;
+    const pointLigne = ligne && ligneSel ? ligne.points[ligneSel.point] : undefined;
+    if (ligne && ligneSel && pointLigne) {
+      const { ligne: li, point: pi } = ligneSel;
+      return (
+        <div className="space-y-4">
+          <p className="text-center font-titre">
+            Ligne {li + 1} sur {lignes.length}
+            <span className="block text-xs font-normal text-encre/70">
+              point {pi + 1} sur {ligne.points.length}
+            </span>
+          </p>
+          {choixTypeLigne(ligne.type, (t) =>
+            appliquer({ ...affiche, lignes: lignes.map((l, k) => (k === li ? { ...l, type: t } : l)) })
+          )}
+          <div className="grid grid-cols-2 gap-4">
+            <ChampMesure
+              id="ligne-x"
+              libelle="Horizontal"
+              valeurCm={pointLigne.x}
+              unite={unite}
+              onValider={(x) => appliquer(avecPointLigne(affiche, li, pi, { ...pointLigne, x }))}
+            />
+            <ChampMesure
+              id="ligne-y"
+              libelle="Vertical"
+              valeurCm={pointLigne.y}
+              unite={unite}
+              onValider={(y) => appliquer(avecPointLigne(affiche, li, pi, { ...pointLigne, y }))}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => retirerPointLigne(li, pi)} disabled={ligne.points.length <= 2} className={bouton}>
+              Retirer le point
+            </button>
+            <button type="button" onClick={() => supprimerLigne(li)} className={bouton}>
+              <Trash2 className="h-4 w-4" /> Supprimer la ligne
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-encre/70">
+          Pliure : trait et point. Couture : longs tirets. Repère : trait plein (poche, placement). Touchez un point d&apos;une ligne pour la modifier.
+        </p>
+        {choixTypeLigne(typeNouvelleLigne, setTypeNouvelleLigne)}
+        <button
+          type="button"
+          onClick={() => {
+            toutDeselectionner();
+            setLigneEnCours({ type: typeNouvelleLigne, points: [] });
+          }}
+          disabled={lignes.length >= LIMITE_LIGNES}
+          className="w-full rounded bg-safran py-3 font-titre text-base text-encre disabled:opacity-40"
+        >
+          Tracer une ligne
+        </button>
+      </div>
+    );
+  };
+
+  const panneauReperes = () => {
+    const reperes = affiche.reperes ?? [];
+    if (placement) {
+      return (
+        <div className="space-y-4">
+          <p className="text-sm text-encre/70">Touchez l&apos;endroit de la pièce où placer : {LIBELLES_REPERE[placement].toLowerCase()}.</p>
+          <button type="button" onClick={() => setPlacement(null)} className={`${bouton} w-full`}>
+            Annuler
+          </button>
+        </div>
+      );
+    }
+    const r = repereSel !== null ? reperes[repereSel] : undefined;
+    if (r && repereSel !== null) {
+      const ri = repereSel;
+      return (
+        <div className="space-y-4">
+          <p className="text-center font-titre">{LIBELLES_REPERE[r.type]}</p>
+          <div className="grid grid-cols-2 gap-4">
+            <ChampMesure id="repere-x" libelle="Horizontal" valeurCm={r.x} unite={unite} onValider={(x) => appliquer(avecRepere(affiche, ri, { x }))} />
+            <ChampMesure id="repere-y" libelle="Vertical" valeurCm={r.y} unite={unite} onValider={(y) => appliquer(avecRepere(affiche, ri, { y }))} />
+          </div>
+          {r.type === "boutonniere" && (
+            <div className="grid grid-cols-2 gap-4">
+              <ChampMesure
+                id="repere-longueur"
+                libelle="Longueur"
+                valeurCm={r.longueurCm}
+                unite={unite}
+                onValider={(longueurCm) => longueurCm > 0 && longueurCm <= 50 && appliquer(avecRepere(affiche, ri, { longueurCm }))}
+              />
+              <div>
+                <span className="mb-1 block text-sm text-encre/70">Sens</span>
+                <div className="flex" role="radiogroup" aria-label="Sens de la boutonnière">
+                  {([
+                    ["horizontal", "↔"],
+                    ["vertical", "↕"],
+                  ] as const).map(([v, libelle]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={r.sens === v}
+                      aria-label={v === "vertical" ? "Vertical" : "Horizontal"}
+                      onClick={() => appliquer(avecRepere(affiche, ri, { sens: v }))}
+                      className={`flex-1 border py-2 text-base first:rounded-l last:rounded-r ${r.sens === v ? boutonActif : "border-encre/25 bg-surface"}`}
+                    >
+                      {libelle}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          {r.type === "bouton" && (
+            <ChampMesure
+              id="repere-diametre"
+              libelle="Diamètre du bouton"
+              valeurCm={r.diametreCm}
+              unite={unite}
+              onValider={(diametreCm) => diametreCm > 0 && diametreCm <= 20 && appliquer(avecRepere(affiche, ri, { diametreCm }))}
+            />
+          )}
+          {r.type === "texte" && (
+            <ChampTexte id="repere-texte" libelle="Texte inscrit sur la pièce" valeur={r.texte} onValider={(texte) => appliquer(avecRepere(affiche, ri, { texte }))} />
+          )}
+          <button type="button" onClick={() => supprimerRepere(ri)} className={`${bouton} w-full`}>
+            <Trash2 className="h-4 w-4" /> Supprimer
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-encre/70">Choisissez un repère, puis touchez la pièce pour le placer. Touchez un losange pour modifier un repère.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {(Object.keys(LIBELLES_REPERE) as TypeRepere[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => {
+                toutDeselectionner();
+                setPlacement(t);
+              }}
+              disabled={reperes.length >= LIMITE_REPERES}
+              className={`${bouton} flex-col py-3`}
+            >
+              <svg viewBox="0 0 40 24" className="h-6 w-10" aria-hidden="true">
+                {t === "boutonniere" && <path d="M6 12H34M6 7V17M34 7V17" fill="none" stroke="currentColor" strokeWidth="2" />}
+                {t === "bouton" && <path d="M20 3A9 9 0 1 1 19.99 3ZM14 12H26M20 6V18" fill="none" stroke="currentColor" strokeWidth="2" />}
+                {t === "texte" && (
+                  <text x="20" y="17" fontSize="14" textAnchor="middle" fill="currentColor">
+                    Aa
+                  </text>
+                )}
+              </svg>
+              {LIBELLES_REPERE[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div role="dialog" aria-modal="true" aria-label={`Dessin de la pièce ${nomPiece}`} className="fixed inset-0 z-50 flex flex-col bg-fond font-corps text-encre">
       <header className="flex items-center gap-2 border-b border-encre/10 bg-surface px-4 py-3">
@@ -526,7 +921,7 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
           Annuler
         </button>
         <h2 className="min-w-0 flex-1 truncate text-center font-titre text-lg">{nomPiece}</h2>
-        <button type="button" onClick={() => onTerminer(affiche)} className="rounded bg-safran px-4 py-2 font-titre text-base text-encre">
+        <button type="button" onClick={() => onTerminer(affiche, quantite)} className="rounded bg-safran px-4 py-2 font-titre text-base text-encre">
           Terminé
         </button>
       </header>
@@ -571,14 +966,69 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
               <line key={i} x1={c.a.x} y1={c.a.y} x2={c.b.x} y2={c.b.y} stroke="#2E1A24" strokeWidth={2 * px} />
             ))}
 
+            {/* Lignes intérieures et repères (même tracé qu'à l'impression) */}
+            <g dangerouslySetInnerHTML={{ __html: marquesInterieuresSvg(affiche, px) }} />
+            {ligneEnCours && (
+              <g>
+                <g dangerouslySetInnerHTML={{ __html: marquesInterieuresSvg({ ...affiche, lignes: [ligneEnCours], reperes: undefined }, px, "#A93F5B") }} />
+                {ligneEnCours.points.map((q, i) => (
+                  <circle key={`n${i}`} cx={q.x} cy={q.y} r={4 * px} fill="#A93F5B" />
+                ))}
+              </g>
+            )}
+
+            {/* Poignées des lignes */}
+            {mode === "lignes" &&
+              !ligneEnCours &&
+              (affiche.lignes ?? []).map((l, li) =>
+                l.points.map((q, pi) => {
+                  const choisi = ligneSel?.ligne === li && ligneSel.point === pi;
+                  const ligneChoisie = ligneSel?.ligne === li;
+                  return (
+                    <g key={`l${li}-${pi}`} data-lpoint={`${li}:${pi}`} className="cursor-move">
+                      <circle cx={q.x} cy={q.y} r={rayonPoignee * px} fill="transparent" />
+                      <circle
+                        cx={q.x}
+                        cy={q.y}
+                        r={(choisi ? 7 : 5) * px}
+                        fill={choisi ? "#A93F5B" : "#FBF9FA"}
+                        stroke={ligneChoisie ? "#A93F5B" : "#6E7F58"}
+                        strokeWidth={2 * px}
+                      />
+                    </g>
+                  );
+                })
+              )}
+
+            {/* Poignées des repères */}
+            {mode === "reperes" &&
+              (affiche.reperes ?? []).map((r, ri) => {
+                const choisi = repereSel === ri;
+                const t = (choisi ? 7 : 5) * px;
+                return (
+                  <g key={`r${ri}`} data-repere={ri} className="cursor-move">
+                    <circle cx={r.x} cy={r.y} r={rayonPoignee * px} fill="transparent" />
+                    <path
+                      d={`M${r.x} ${r.y - t}L${r.x + t} ${r.y}L${r.x} ${r.y + t}L${r.x - t} ${r.y}Z`}
+                      fill={choisi ? "#A93F5B" : "#FBF9FA"}
+                      fillOpacity={choisi ? 0.85 : 0.7}
+                      stroke="#A93F5B"
+                      strokeWidth={2 * px}
+                    />
+                  </g>
+                );
+              })}
+
             {/* Points du reflet : repères seulement */}
-            {affiche.symetrique &&
+            {mode === "contour" &&
+              affiche.symetrique &&
               complets.slice(nbModifiables).map((p, i) => (
                 <circle key={`r${i}`} cx={p.x} cy={p.y} r={3 * px} fill="#2E1A24" fillOpacity="0.25" />
               ))}
 
             {/* Ajout de points */}
-            {milieux.map((m) => (
+            {mode === "contour" &&
+              milieux.map((m) => (
               <g key={`m${m.apres}`} data-milieu={m.apres} className="cursor-copy">
                 <circle cx={m.p.x} cy={m.p.y} r={rayonPoignee * px} fill="transparent" />
                 <circle cx={m.p.x} cy={m.p.y} r={6 * px} fill="#FBF9FA" stroke="#6E7F58" strokeWidth={1.5 * px} />
@@ -591,7 +1041,8 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
             ))}
 
             {/* Points modifiables */}
-            {affiche.points.map((p, i) => {
+            {mode === "contour" &&
+              affiche.points.map((p, i) => {
               const choisi = selection === i;
               const taillePt = choisi ? 8 : 6;
               return (
@@ -621,7 +1072,7 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
         <p className="pointer-events-none absolute left-2 top-2 rounded bg-surface/90 px-2 py-1 text-sm">
           {coordonnees
             ? `x ${mesure(coordonnees.x, unite)} · y ${mesure(coordonnees.y, unite)} ${unite}`
-            : `${mesure(dims.largeurCm, unite)} × ${mesure(dims.hauteurCm, unite)} ${unite}${affiche.margeCm > 0 ? ", marge comprise" : ""}`}
+            : `${mesure(dims.largeurCm, unite)} × ${mesure(dims.hauteurCm, unite)} ${unite}${affiche.margeCm > 0 ? ", marge comprise" : ""} · couper ${quantite}${affiche.symetrique && affiche.surLePli ? " au pli" : ""}`}
         </p>
 
         {/* Zoom et historique */}
@@ -649,7 +1100,27 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
       {/* Panneau du bas */}
       <div className="max-h-[45vh] overflow-y-auto border-t border-encre/10 bg-fond px-4 py-4">
         <div className="mx-auto max-w-md">
-          {pointSel && selection !== null ? (
+          <div className="mb-4 flex" role="tablist" aria-label="Ce qu'on dessine">
+            {([
+              ["contour", "Contour"],
+              ["lignes", "Lignes"],
+              ["reperes", "Repères"],
+            ] as const).map(([v, libelle]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={mode === v}
+                onClick={() => changerMode(v)}
+                className={`flex-1 border py-2 text-sm first:rounded-l last:rounded-r ${mode === v ? boutonActif : "border-encre/25 bg-surface"}`}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+
+          {mode === "contour" &&
+            (pointSel && selection !== null ? (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <button
@@ -829,11 +1300,42 @@ export default function EditeurDessin({ nomPiece, unite, initial, largeurCm, hau
                 </label>
               )}
 
+              <div>
+                <span className="mb-1 block text-sm text-encre/70">Nombre de pièces à couper</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuantite((q) => Math.max(1, q - 1))}
+                    disabled={quantite <= 1}
+                    aria-label="Une pièce de moins"
+                    className={`${bouton} h-10 w-10 px-0`}
+                  >
+                    <Minus className="h-5 w-5" />
+                  </button>
+                  <span className="w-10 text-center font-titre text-lg" aria-live="polite">
+                    {quantite}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantite((q) => Math.min(99, q + 1))}
+                    disabled={quantite >= 99}
+                    aria-label="Une pièce de plus"
+                    className={`${bouton} h-10 w-10 px-0`}
+                  >
+                    <Plus className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-encre/70">Inscrit sur la pièce et à l&apos;impression : « Couper {quantite} ».</p>
+              </div>
+
               <button type="button" onClick={() => setDepart(true)} className={`${bouton} w-full py-3`}>
                 Recommencer avec une forme
               </button>
             </div>
-          )}
+          ))}
+
+          {mode === "lignes" && panneauLignes()}
+          {mode === "reperes" && panneauReperes()}
         </div>
       </div>
     </div>
