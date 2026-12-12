@@ -266,8 +266,11 @@ Notés plutôt que décidés, à trancher avant de les traiter :
 - **`container-custom` et `section-padding`** (globals.css) : toujours
   utilisés par les pages publiques non migrées ; les pages de la Session I
   utilisent des marges explicites 24 / 64 px.
-- **Pages encore sur l'ancien fond `cream-light`** : `/contact` et `/404`
-  (Boutons déjà migrés via `Button.tsx`, pas le reste de leur page).
+- ~~**Pages encore sur l'ancien fond `cream-light`** : `/contact` et `/404`~~
+  Migrées (TA-06851) : fond `fond`, marges 24 / 64 px, titres cadrés à
+  gauche à l'échelle 36 / 56, champs comme la page commande, étiquettes
+  reliées aux champs, tutoiement. Le courriel du pied de page passe à la
+  ligne avant le « @ » au lieu de se couper au milieu d'un mot.
 
 ### À faire, par ordre de priorité
 
