@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { verifierAdmin } from "@/lib/adminAuth";
 import { getCommandes, getCommandeById, mettreAJourStatut } from "@/lib/commandes";
 import { echapperHtml as e } from "@/lib/html";
+import { bandeau, bloc, formatPrix, lignesMontants, pageCourriel, paragraphe, titre } from "@/lib/gabaritCourriel";
 import { StatutCommande } from "@/types";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -16,13 +17,6 @@ const STATUTS: StatutCommande[] = [
   "livree",
   "annulee",
 ];
-
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-  }).format(price);
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,42 +72,24 @@ export async function POST(request: NextRequest) {
           from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",
           to: commande.client.email,
           subject: `Paiement reçu - Commande ${commande.numeroCommande}`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <body style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1A1A1A; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="color: #8B4557; margin: 0;">MToi Créations</h1>
-              </div>
-
-              <div style="background: #D1FAE5; border: 1px solid #10B981; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 24px;">
-                <h2 style="color: #065F46; margin: 0;">Paiement reçu !</h2>
-              </div>
-
-              <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-
-              <p>J'ai bien reçu votre paiement pour la commande <strong>${commande.numeroCommande}</strong>.</p>
-
-              <p>Je vais maintenant préparer votre commande avec soin. Vous recevrez un email dès qu'elle sera expédiée.</p>
-
-              <div style="background: #F5F0EB; border-radius: 12px; padding: 24px; margin: 24px 0;">
-                <h3 style="margin-top: 0;">Récapitulatif</h3>
-                <p><strong>Commande :</strong> ${commande.numeroCommande}</p>
-                <p><strong>Total payé :</strong> ${formatPrice(commande.total)}</p>
-                <p style="margin-bottom: 0;"><strong>Livraison à :</strong><br>
-                  ${e(commande.client.adresse.ligne1)}<br>
-                  ${e(commande.client.adresse.ville)}, ${e(commande.client.adresse.province)} ${e(commande.client.adresse.codePostal)}
-                </p>
-              </div>
-
-              <p>Merci pour votre confiance !</p>
-
-              <p style="color: #6B6B6B; margin-top: 32px;">
-                <em>Créations artisanales faites avec soin et passion</em>
-              </p>
-            </body>
-            </html>
-          `,
+          html: pageCourriel({
+            apercu: `Paiement reçu pour la commande ${e(commande.numeroCommande)}.`,
+            contenu: [
+              titre(`Bonjour ${e(commande.client.prenom || commande.client.nom)},`, 2),
+              bandeau("Paiement reçu"),
+              paragraphe(`J'ai bien reçu ton paiement pour la commande <strong>${e(commande.numeroCommande)}</strong>.`),
+              paragraphe("Je prépare maintenant ta commande avec soin. Tu recevras un courriel dès qu'elle sera expédiée."),
+              bloc(
+                titre("Récapitulatif") +
+                  lignesMontants([
+                    { libelle: "Commande", valeur: e(commande.numeroCommande) },
+                    { libelle: "Total payé", valeur: formatPrix(commande.total), fort: true },
+                  ]) +
+                  `<p style="margin: 16px 0 0;"><strong>Livraison à :</strong><br>${e(commande.client.adresse.ligne1)}<br>${e(commande.client.adresse.ville)}, ${e(commande.client.adresse.province)} ${e(commande.client.adresse.codePostal)}</p>`
+              ),
+              paragraphe("Merci pour ta confiance!"),
+            ].join("\n"),
+          }),
         });
       }
 
@@ -122,28 +98,15 @@ export async function POST(request: NextRequest) {
           from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",
           to: commande.client.email,
           subject: `Commande annulée - ${commande.numeroCommande}`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <body style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1A1A1A; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="color: #8B4557; margin: 0;">MToi Créations</h1>
-              </div>
-
-              <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-
-              <p>Votre commande <strong>${commande.numeroCommande}</strong> a été annulée.</p>
-
-              <p>Si vous avez des questions, n'hésitez pas à me contacter.</p>
-
-              <p>À bientôt !</p>
-
-              <p style="color: #6B6B6B; margin-top: 32px;">
-                <em>Créations artisanales faites avec soin et passion</em>
-              </p>
-            </body>
-            </html>
-          `,
+          html: pageCourriel({
+            apercu: `Ta commande ${e(commande.numeroCommande)} a été annulée.`,
+            contenu: [
+              titre(`Bonjour ${e(commande.client.prenom || commande.client.nom)},`, 2),
+              paragraphe(`Ta commande <strong>${e(commande.numeroCommande)}</strong> a été annulée.`),
+              paragraphe("Si tu as des questions, réponds simplement à ce courriel."),
+              paragraphe("À bientôt!"),
+            ].join("\n"),
+          }),
         });
       }
 

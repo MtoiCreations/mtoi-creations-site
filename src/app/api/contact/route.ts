@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { echapperHtml as e } from "@/lib/html";
+import { bloc, bouton, lignesMontants, pageCourriel, titre } from "@/lib/gabaritCourriel";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -72,37 +73,22 @@ export async function POST(request: NextRequest) {
       autre: "Autre",
     };
 
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-      </head>
-      <body style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1A1A1A; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <div style="text-align: center; margin-bottom: 30px;">
-          <h1 style="color: #8B4557; margin: 0;">Nouveau message</h1>
-          <p style="color: #6B6B6B;">via le formulaire de contact</p>
-        </div>
-
-        <div style="background: #F5F0EB; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-          <p style="margin: 0;"><strong>De :</strong> ${e(nom)}</p>
-          <p style="margin: 8px 0;"><strong>Email :</strong> <a href="mailto:${e(email)}">${e(email)}</a></p>
-          <p style="margin: 0;"><strong>Sujet :</strong> ${e(sujets[sujet] || sujet)}</p>
-        </div>
-
-        <div style="background: #FFF; border: 1px solid #E8E0D8; border-radius: 12px; padding: 24px;">
-          <h3 style="margin-top: 0; color: #1A1A1A;">Message</h3>
-          <p style="white-space: pre-wrap;">${e(message)}</p>
-        </div>
-
-        <div style="margin-top: 24px; padding: 16px; background: #D4A5A5; border-radius: 8px; text-align: center;">
-          <a href="mailto:${e(email)}" style="color: #1A1A1A; font-weight: bold; text-decoration: none;">
-            Répondre à ${e(nom)}
-          </a>
-        </div>
-      </body>
-      </html>
-    `;
+    const emailHtml = pageCourriel({
+      apercu: `${e(nom)} : ${e(sujets[sujet] || sujet)}`,
+      signature: false,
+      contenu: [
+        titre("Nouveau message du formulaire de contact", 2),
+        bloc(
+          lignesMontants([
+            { libelle: "De", valeur: e(nom) },
+            { libelle: "Courriel", valeur: e(email) },
+            { libelle: "Sujet", valeur: e(sujets[sujet] || sujet) },
+          ])
+        ),
+        bloc(titre("Message") + `<p style="margin: 0; white-space: pre-wrap;">${e(message)}</p>`),
+        bouton(`mailto:${e(email)}`, `Répondre à ${e(nom)}`),
+      ].join("\n"),
+    });
 
     // Aucun courriel de confirmation n'est envoyé à l'adresse saisie : elle n'est
     // pas vérifiée, et le formulaire pourrait servir à inonder une adresse tierce.

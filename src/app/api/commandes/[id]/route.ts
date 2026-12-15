@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { getCommandeById, mettreAJourStatut } from "@/lib/commandes";
 import { verifierAdmin } from "@/lib/adminAuth";
 import { echapperHtml as e } from "@/lib/html";
+import { bandeau, pageCourriel, paragraphe, titre } from "@/lib/gabaritCourriel";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -77,66 +78,51 @@ export async function PATCH(
       let emailSubject = "";
       let emailContent = "";
 
+      const bonjour = titre(`Bonjour ${e(commande.client.prenom || commande.client.nom)},`, 2);
+      const numero = `<strong>${e(commande.numeroCommande)}</strong>`;
+
       if (statut === "payee") {
         emailSubject = `Paiement confirmé - Commande ${commande.numeroCommande}`;
-        emailContent = `
-          <h2>Paiement confirmé !</h2>
-          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-          <p>Nous avons bien reçu votre paiement pour la commande <strong>${commande.numeroCommande}</strong>.</p>
-          <p>Nous allons maintenant préparer votre commande avec soin. Vous recevrez un email lorsqu'elle sera expédiée.</p>
-        `;
+        emailContent = [
+          bonjour,
+          bandeau("Paiement confirmé"),
+          paragraphe(`J'ai bien reçu ton paiement pour la commande ${numero}.`),
+          paragraphe("Je prépare maintenant ta commande avec soin. Tu recevras un courriel quand elle sera expédiée."),
+        ].join("\n");
       } else if (statut === "en_production") {
-        emailSubject = `Votre commande est en préparation - ${commande.numeroCommande}`;
-        emailContent = `
-          <h2>Votre commande est en cours de fabrication</h2>
-          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-          <p>Bonne nouvelle ! Nous avons commencé la fabrication de votre commande <strong>${commande.numeroCommande}</strong>.</p>
-          <p>Chaque pièce est faite à la main avec amour. Vous recevrez un email dès qu'elle sera prête à être expédiée.</p>
-        `;
+        emailSubject = `Ta commande est en préparation - ${commande.numeroCommande}`;
+        emailContent = [
+          bonjour,
+          bandeau("Ta commande est en fabrication"),
+          paragraphe(`Bonne nouvelle : j'ai commencé la fabrication de ta commande ${numero}.`),
+          paragraphe("Chaque pièce est faite à la main. Tu recevras un courriel dès qu'elle sera prête à partir."),
+        ].join("\n");
       } else if (statut === "expediee") {
-        emailSubject = `Votre commande est en route ! - ${commande.numeroCommande}`;
-        emailContent = `
-          <h2>Votre commande a été expédiée !</h2>
-          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-          <p>Excellente nouvelle ! Votre commande <strong>${commande.numeroCommande}</strong> est maintenant en route vers vous.</p>
-          ${commande.transporteur ? `<p><strong>Transporteur :</strong> ${e(commande.transporteur)}</p>` : ""}
-          ${commande.numeroSuivi ? `<p><strong>Numéro de suivi :</strong> ${e(commande.numeroSuivi)}</p>` : ""}
-          <p><strong>Adresse de livraison :</strong><br>
-          ${e(commande.client.nom)}<br>
-          ${e(commande.client.adresse.ligne1)}<br>
-          ${commande.client.adresse.ligne2 ? `${e(commande.client.adresse.ligne2)}<br>` : ""}
-          ${e(commande.client.adresse.ville)}, ${e(commande.client.adresse.province)} ${e(commande.client.adresse.codePostal)}</p>
-        `;
+        emailSubject = `Ta commande est en route - ${commande.numeroCommande}`;
+        const a = commande.client.adresse;
+        emailContent = [
+          bonjour,
+          bandeau("Ta commande est en route"),
+          paragraphe(`Ta commande ${numero} vient de partir.`),
+          commande.transporteur ? paragraphe(`<strong>Transporteur :</strong> ${e(commande.transporteur)}`) : "",
+          commande.numeroSuivi ? paragraphe(`<strong>Numéro de suivi :</strong> ${e(commande.numeroSuivi)}`) : "",
+          paragraphe(
+            `<strong>Adresse de livraison :</strong><br>${e(commande.client.nom)}<br>${e(a.ligne1)}<br>${a.ligne2 ? `${e(a.ligne2)}<br>` : ""}${e(a.ville)}, ${e(a.province)} ${e(a.codePostal)}`
+          ),
+        ].join("\n");
       } else if (statut === "livree") {
         emailSubject = `Commande livrée - ${commande.numeroCommande}`;
-        emailContent = `
-          <h2>Votre commande a été livrée !</h2>
-          <p>Bonjour ${e(commande.client.prenom || commande.client.nom)},</p>
-          <p>Votre commande <strong>${commande.numeroCommande}</strong> a été livrée.</p>
-          <p>Nous espérons que vos créations vous plairont ! N'hésitez pas à nous laisser un avis.</p>
-          <p>Merci d'avoir choisi MToi Créations.</p>
-        `;
+        emailContent = [
+          bonjour,
+          bandeau("Ta commande est livrée"),
+          paragraphe(`Ta commande ${numero} a été livrée.`),
+          paragraphe("J'espère que tes créations te plairont! N'hésite pas à me laisser un avis."),
+          paragraphe("Merci d'avoir choisi MToi Créations."),
+        ].join("\n");
       }
 
       if (emailSubject && emailContent) {
-        const emailHtml = `
-          <!DOCTYPE html>
-          <html>
-          <head><meta charset="utf-8"></head>
-          <body style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1A1A1A; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #8B4557; margin: 0; font-size: 28px;">MToi Créations</h1>
-            </div>
-            <div style="background: #FFF; border: 1px solid #E8E0D8; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-              ${emailContent}
-            </div>
-            <div style="text-align: center; color: #6B6B6B; font-size: 14px; margin-top: 32px;">
-              <p>Des questions ? Répondez directement à cet email.</p>
-              <p><strong>MToi Créations</strong><br>Créations artisanales faites avec soin et passion</p>
-            </div>
-          </body>
-          </html>
-        `;
+        const emailHtml = pageCourriel({ apercu: emailSubject, contenu: emailContent });
 
         await resend.emails.send({
           from: process.env.EMAIL_FROM || "MToi Créations <commandes@mtoicreations.com>",

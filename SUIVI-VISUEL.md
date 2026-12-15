@@ -284,7 +284,10 @@ Notés plutôt que décidés, à trancher avant de les traiter :
    soit une variante claire du logo, soit un fond de footer plus clair,
    soit garder le texte.
 
-2. **Session G — Gabarits de courriels**
+2. ~~**Session G — Gabarits de courriels**~~ Faite (TA-06850) : gabarit commun
+   `src/lib/gabaritCourriel.ts` (palette du devis, logo, tableaux plutôt que flex
+   pour Outlook, bouton safran à texte encre), utilisé par les 5 routes et
+   `courrielsCommande.ts` ; textes à la cliente au tutoiement, à la première personne.
    Environ 79 valeurs hex codées en dur dans `api/admin`,
    `api/checkout`, `api/commandes`, `api/commandes/[id]`, `api/contact`
 
