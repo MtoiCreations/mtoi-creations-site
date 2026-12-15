@@ -23,6 +23,7 @@ import {
   NotebookPen,
 } from "lucide-react";
 import Link from "next/link";
+import { CLASSES_STATUT } from "@/lib/statutsCommande";
 
 interface Commande {
   id: string;
@@ -209,16 +210,16 @@ export default function AdminPage() {
       : commandes.filter((c) => c.statut === filterStatut);
 
   const statutConfig = {
-    en_attente: { label: "En attente", color: "bg-amber-100 text-amber-800", icon: Clock },
-    payee: { label: "Payée", color: "bg-green-100 text-green-800", icon: CheckCircle },
-    expediee: { label: "Expédiée", color: "bg-blue-100 text-blue-800", icon: Truck },
-    annulee: { label: "Annulée", color: "bg-gray-100 text-gray-500", icon: XCircle },
+    en_attente: { label: "En attente", color: CLASSES_STATUT.en_attente, icon: Clock },
+    payee: { label: "Payée", color: CLASSES_STATUT.payee, icon: CheckCircle },
+    expediee: { label: "Expédiée", color: CLASSES_STATUT.expediee, icon: Truck },
+    annulee: { label: "Annulée", color: CLASSES_STATUT.annulee, icon: XCircle },
   };
 
   if (!isAuthenticated) {
     return (
       <div className="flex-1 bg-fond flex items-center justify-center p-4">
-        <div className="bg-surface rounded-card p-8 shadow-soft max-w-md w-full">
+        <div className="bg-surface border border-encre/10 p-8 max-w-md w-full">
           <div className="text-center mb-8">
             <Lock className="h-12 w-12 text-framboise mx-auto mb-4" />
             <h1 className="font-titre text-2xl text-encre">Administration</h1>
@@ -231,7 +232,7 @@ export default function AdminPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mot de passe"
-              className="w-full px-4 py-3 border border-encre/25 rounded-button focus:outline-none focus:ring-2 focus:ring-framboise mb-4"
+              className="w-full px-4 py-3 border border-encre/25 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-framboise mb-4"
             />
 
             {error && <p className="text-erreur text-sm mb-4">{error}</p>}
@@ -255,16 +256,16 @@ export default function AdminPage() {
         <h1 className="font-titre text-2xl text-encre mb-8">Tableau de bord</h1>
 
         {/* Paramètres boutique */}
-        <div className="bg-surface rounded-card p-4 shadow-soft mb-8">
+        <div className="bg-surface border border-encre/10 p-4 mb-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                accepteCommandesSurMesure ? "bg-green-100" : "bg-amber-100"
+                accepteCommandesSurMesure ? "bg-lichen/15" : "bg-safran/20"
               }`}>
                 {accepteCommandesSurMesure ? (
-                  <PlayCircle className="w-6 h-6 text-green-600" />
+                  <PlayCircle className="w-6 h-6 text-lichen" />
                 ) : (
-                  <PauseCircle className="w-6 h-6 text-amber-600" />
+                  <PauseCircle className="w-6 h-6 text-encre" />
                 )}
               </div>
               <div>
@@ -280,7 +281,7 @@ export default function AdminPage() {
               onClick={toggleCommandesSurMesure}
               disabled={savingSettings}
               className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors ${
-                accepteCommandesSurMesure ? "bg-green-500" : "bg-gray-300"
+                accepteCommandesSurMesure ? "bg-lichen" : "bg-encre/25"
               } ${savingSettings ? "opacity-50" : ""}`}
             >
               <span
@@ -296,11 +297,11 @@ export default function AdminPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
           <Link
             href="/admin/commandes"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                <Truck className="w-6 h-6 text-green-600" />
+              <div className="w-12 h-12 bg-lichen/15 rounded-full flex items-center justify-center">
+                <Truck className="w-6 h-6 text-lichen" />
               </div>
               <div className="flex-1">
                 <h2 className="font-titre text-lg text-encre">Gérer les commandes</h2>
@@ -312,7 +313,7 @@ export default function AdminPage() {
 
           <Link
             href="/admin/carnet"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
@@ -328,7 +329,7 @@ export default function AdminPage() {
 
           <Link
             href="/admin/produits"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-framboise/10 rounded-full flex items-center justify-center">
@@ -344,7 +345,7 @@ export default function AdminPage() {
 
           <Link
             href="/admin/materiel"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-lichen/15 rounded-full flex items-center justify-center">
@@ -360,7 +361,7 @@ export default function AdminPage() {
 
           <Link
             href="/admin/patrons"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-safran/20 rounded-full flex items-center justify-center">
@@ -376,7 +377,7 @@ export default function AdminPage() {
 
           <Link
             href="/admin/calculateur"
-            className="block bg-surface rounded-card p-4 shadow-soft hover:shadow-md transition-shadow"
+            className="block bg-surface border border-encre/10 p-4 hover:border-encre/30 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-framboise/10 rounded-full flex items-center justify-center">
@@ -400,10 +401,10 @@ export default function AdminPage() {
               <button
                 key={key}
                 onClick={() => setFilterStatut(key === filterStatut ? "all" : key)}
-                className={`p-4 rounded-card transition-all ${
+                className={`p-4 border border-encre/10 transition-colors ${
                   filterStatut === key
                     ? "bg-framboise text-fond"
-                    : "bg-surface hover:shadow-soft"
+                    : "bg-surface hover:border-encre/30"
                 }`}
               >
                 <Icon className="h-6 w-6 mb-2" />
@@ -415,7 +416,7 @@ export default function AdminPage() {
         </div>
 
         {/* Liste des commandes */}
-        <div className="bg-surface rounded-card shadow-soft overflow-hidden">
+        <div className="bg-surface border border-encre/10 overflow-hidden">
           <div className="p-4 border-b border-encre/10 flex items-center justify-between">
             <h2 className="font-titre text-xl text-encre">
               Commandes {filterStatut !== "all" && `(${statutConfig[filterStatut as keyof typeof statutConfig]?.label})`}
@@ -451,7 +452,7 @@ export default function AdminPage() {
                             {commande.numeroCommande}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs ${config.color}`}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-[4px] text-xs ${config.color}`}
                           >
                             <Icon className="h-3 w-3" />
                             {config.label}
@@ -495,7 +496,7 @@ export default function AdminPage() {
       {/* Modal détails commande */}
       {selectedCommande && (
         <div className="fixed inset-0 bg-encre/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-surface rounded-card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-surface max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-surface border-b border-encre/10 p-4 flex items-center justify-between">
               <h3 className="font-titre text-xl text-encre">
                 Commande {selectedCommande.numeroCommande}
@@ -513,7 +514,7 @@ export default function AdminPage() {
               <div>
                 <p className="text-sm text-encre/70 mb-2">Statut actuel</p>
                 <span
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] ${
                     statutConfig[selectedCommande.statut].color
                   }`}
                 >
@@ -593,7 +594,7 @@ export default function AdminPage() {
               {selectedCommande.note && (
                 <div>
                   <p className="text-sm text-encre/70 mb-2">Note du client</p>
-                  <p className="bg-fond p-3 rounded-lg">{selectedCommande.note}</p>
+                  <p className="bg-fond p-3 rounded-[4px]">{selectedCommande.note}</p>
                 </div>
               )}
 

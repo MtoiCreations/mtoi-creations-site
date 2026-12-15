@@ -240,24 +240,40 @@ Tâches dans Odoo (colonnes « MToiCréations » et « MToiCréations Mary »).
   d'erreur : survol des boutons de suppression, pastille de suppression
   sur les photos et pastille de statut « Annulée » de l'admin.
 
-### Cas ambigus laissés tels quels (Session E)
-Notés plutôt que décidés, à trancher avant de les traiter :
-- **Couleurs d'état, hors des six valeurs du devis** (49 occurrences) :
-  vert (payée, succès, interrupteur), rouge (erreurs, suppression), ambre
-  (en attente, note du client), bleu (expédiée), violet et indigo
-  (production, prête), gris (annulée). Pas de correspondance mécanique :
-  il faut choisir quelle couleur du devis porte chaque statut.
-- **Rayons et ombres** (98 et 27 occurrences) : `rounded-card` (12 px),
-  `rounded-button` (8 px), `rounded-xl`, `rounded-lg`, `rounded-full`,
-  `shadow-soft`, `shadow-sm`, `shadow-md`. Le devis demande 4 px pour les
-  boutons, aucun rayon pour les photos, et déconseille la même ombre sous
-  chaque carte. Changer ceci modifie l'apparence, donc non fait.
-- **Échelle d'espacement** : 121 valeurs hors de `8 · 16 · 24 · 40 · 64 ·
-  96 · 160` (`p-1`, `p-3`, `gap-3`, `mb-3`, `py-1.5`, `p-8`, `py-12`…),
-  contre 220 sur l'échelle. Laissées pour ne pas modifier la mise en page
-  dense de l'admin, comme déjà fait pour les pastilles des pages publiques.
-- **Échelle typographique** : les tailles (`text-sm`, `text-lg`, `text-xl`,
-  `text-2xl`) n'ont pas été ramenées à l'échelle 14 / 17 / 24 / 36 / 56.
+### Cas ambigus de la Session E : tranchés (TA-06862) et appliqués (TA-06852)
+- **Couleurs d'état** : uniquement les couleurs du devis, dans
+  `src/lib/statutsCommande.ts` (partagé par `/admin` et `/admin/commandes`).
+  En attente : aplat safran, texte encre ; payée : aplat lichen ; en
+  production : aplat framboise ; prête : contour framboise ; expédiée : aplat
+  encre ; livrée : contour lichen ; annulée : texte encre pâle. Suppression et
+  pastille de retrait des photos en `erreur`. Interrupteur « commandes sur
+  mesure » en lichen / encre pâle. Note du client : filet safran à gauche.
+  `tailwind.config.ts` lit maintenant aussi `src/lib` (sinon les classes de
+  ce fichier ne seraient pas générées).
+- **Rayons et ombres** : blocs à bord net `encre/10`, sans rayon ni ombre
+  (survol : bord `encre/30`) ; boutons, champs et pastilles à 4 px ; photos
+  publiques sans rayon. Restent volontairement ronds : pastilles d'icônes,
+  interrupteur, compteur du panier, points du carrousel. Ombres gardées :
+  flèches du carrousel posées sur la photo, curseur de l'interrupteur,
+  feuilles de l'aperçu d'impression des patrons.
+- **Espacements (pages publiques)** : `py-14` → `py-16`, `gap-8` / `mb-8` /
+  `mt-8` / `pt-8` → 40 px, `mb-3` / `gap-3` / `mt-3` / `space-*-3` → 16 px.
+  Laissés : micro-ajustements (`gap-1`, `mt-0.5`…) et tailles des contrôles
+  (`py-3` des champs, `Button`, `QuantitySelector`), pour garder les zones
+  tactiles. Admin non touché (mise en page serrée voulue).
+- **Typographie (pages publiques)** : intertitres `text-xl` → 24 px, totaux,
+  lignes du panier et menu → 17 px, prix de la fiche produit → 36 px.
+  Petits textes (`text-xs` des badges) et admin inchangés.
+- Page d'erreur (`error.tsx`) migrée comme la 404, au tutoiement.
+
+### Navigation (TA-06863, appliquée TA-06864)
+En-tête « Boutique · Contact » sans menu déroulant « Catégories » (ordinateur
+et téléphone) ; les catégories se choisissent dans la barre latérale de la
+boutique. Une sous-catégorie seule dans sa catégorie n'est plus proposée
+(`sousCategoriesVisibles` dans `src/data/categories.ts`) : ni barre latérale,
+ni pastilles, ni sitemap ; son ancienne adresse redirige (308) vers la
+catégorie. Elle réapparaît d'elle-même dès qu'une catégorie en compte deux.
+Données des produits et de l'admin inchangées.
 
 ### Cas laissés tels quels (Session I)
 - **Marges intérieures des contrôles** (`py-3` des champs, tailles de

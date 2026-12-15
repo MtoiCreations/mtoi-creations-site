@@ -37,7 +37,7 @@ export default function ProductCard({ produit, vedette = false }: ProductCardPro
         {/* Badge statut */}
         <div className="absolute top-3 left-3">
           <span
-            className={`px-3 py-1 rounded-full text-xs font-medium ${badgeColors[statut.variant]}`}
+            className={`px-3 py-1 rounded-[4px] text-xs font-medium ${badgeColors[statut.variant]}`}
           >
             {statut.label}
           </span>
@@ -51,7 +51,7 @@ export default function ProductCard({ produit, vedette = false }: ProductCardPro
         <h3
           className={cn(
             "font-titre text-encre transition-colors group-hover:text-framboise",
-            vedette ? "text-2xl" : "text-lg"
+            vedette ? "text-2xl" : "text-[17px]"
           )}
         >
           {produit.nom}
@@ -61,7 +61,7 @@ export default function ProductCard({ produit, vedette = false }: ProductCardPro
           <p className="text-sm text-encre/70">{produit.sousCategorie}</p>
         )}
 
-        <p className="font-titre text-xl font-medium text-framboise">
+        <p className="font-titre text-[17px] font-semibold text-framboise">
           {formatPrice(produit.prix, produit.devise)}
         </p>
 

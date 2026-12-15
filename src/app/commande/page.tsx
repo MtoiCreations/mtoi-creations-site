@@ -182,14 +182,14 @@ export default function CommandePage() {
 
   if (!isClient || items.length === 0) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-fond py-14 font-corps md:py-24">
+      <div className="flex min-h-screen items-center justify-center bg-fond py-16 font-corps md:py-24">
         <Loader2 className="h-8 w-8 animate-spin text-framboise" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+    <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-16">
         <Link
           href="/panier"
@@ -218,7 +218,7 @@ export default function CommandePage() {
             <div className="lg:col-span-2 space-y-6">
               {/* Informations de contact */}
               <div className="border border-encre/10 bg-surface p-6">
-                <h2 className="mb-6 font-titre text-xl text-encre">Informations de contact</h2>
+                <h2 className="mb-6 font-titre text-2xl text-encre">Informations de contact</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -280,7 +280,7 @@ export default function CommandePage() {
 
               {/* Adresse de livraison */}
               <div className="border border-encre/10 bg-surface p-6">
-                <h2 className="mb-6 font-titre text-xl text-encre">Adresse de livraison</h2>
+                <h2 className="mb-6 font-titre text-2xl text-encre">Adresse de livraison</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2">
@@ -366,7 +366,7 @@ export default function CommandePage() {
 
               {/* Note */}
               <div className="border border-encre/10 bg-surface p-6">
-                <h2 className="mb-6 font-titre text-xl text-encre">Note (optionnel)</h2>
+                <h2 className="mb-6 font-titre text-2xl text-encre">Note (optionnel)</h2>
                 <textarea
                   name="note"
                   value={formData.note}
@@ -381,7 +381,7 @@ export default function CommandePage() {
             {/* Récapitulatif */}
             <div className="lg:col-span-1">
               <div className="border border-encre/10 bg-surface p-6 lg:sticky lg:top-24">
-                <h2 className="mb-6 font-titre text-xl text-encre">Ta commande</h2>
+                <h2 className="mb-6 font-titre text-2xl text-encre">Ta commande</h2>
 
                 {/* Articles */}
                 <div className="mb-6 space-y-2">
@@ -415,7 +415,7 @@ export default function CommandePage() {
                   </div>
 
                   <div className="pt-4 border-t border-encre/10 flex justify-between items-center">
-                    <span className="font-titre text-lg text-encre">Total</span>
+                    <span className="font-titre text-[17px] text-encre">Total</span>
                     <span className="font-titre text-2xl font-semibold text-framboise">
                       {formatPrice(total)}
                     </span>

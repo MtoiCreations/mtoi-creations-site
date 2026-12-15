@@ -86,7 +86,7 @@ export default function ContactPage() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-[60vh] bg-fond py-14 font-corps md:py-24">
+      <div className="min-h-[60vh] bg-fond py-16 font-corps md:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-16">
           <div role="status" className="max-w-[65ch]">
             <h1 className="mb-4 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
@@ -105,7 +105,7 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+    <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-16">
         {/* En-tête */}
         <div className="mb-10 max-w-[65ch] md:mb-16">

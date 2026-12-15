@@ -108,7 +108,7 @@ export default function ProductGallery({ photos, alt, nomProduit }: ProductGalle
 
       {/* Vignettes */}
       {photos.length > 1 && (
-        <div className="flex space-x-3 overflow-x-auto pb-2">
+        <div className="flex space-x-4 overflow-x-auto pb-2">
           {photos.map((photo, index) => (
             <button
               key={index}

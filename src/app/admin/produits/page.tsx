@@ -107,7 +107,7 @@ export default function ProduitsAdminPage() {
             <h1 className="font-titre text-xl text-encre flex-1">Produits</h1>
             <Link
               href="/admin/produits/nouveau"
-              className="bg-safran text-encre px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium hover:bg-safran/90 transition-colors"
+              className="bg-safran text-encre px-4 py-2 rounded-[4px] flex items-center gap-2 text-sm font-medium hover:bg-safran/90 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Ajouter</span>
@@ -122,7 +122,7 @@ export default function ProduitsAdminPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher un produit..."
-              className="w-full pl-10 pr-4 py-2 border border-encre/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-framboise"
+              className="w-full pl-10 pr-4 py-2 border border-encre/25 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-framboise"
             />
           </div>
         </div>
@@ -152,10 +152,10 @@ export default function ProduitsAdminPage() {
             {produitsFiltres.map((produit) => (
               <div
                 key={produit.id}
-                className="bg-surface rounded-xl p-4 shadow-sm flex gap-4"
+                className="bg-surface border border-encre/10 p-4 flex gap-4"
               >
                 {/* Image */}
-                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-fond rounded-lg overflow-hidden flex-shrink-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-fond rounded-[4px] overflow-hidden flex-shrink-0">
                   {produit.photos?.[0] ? (
                     <img
                       src={produit.photos[0]}
@@ -200,7 +200,7 @@ export default function ProduitsAdminPage() {
                   <button
                     onClick={() => handleDelete(produit.id, produit.nom)}
                     disabled={deleting === produit.id}
-                    className="p-2 text-encre/65 hover:text-red-500 transition-colors disabled:opacity-50"
+                    className="p-2 text-encre/65 hover:text-erreur transition-colors disabled:opacity-50"
                     title="Supprimer"
                   >
                     {deleting === produit.id ? (

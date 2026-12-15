@@ -181,7 +181,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
   };
 
   return (
-    <div className="min-h-screen bg-fond py-14 md:py-24">
+    <div className="min-h-screen bg-fond py-16 md:py-24">
       <div className="container-custom">
         {/* Fil d'Ariane */}
         <nav className="mb-6 text-sm" aria-label="Fil d'Ariane">
@@ -218,10 +218,10 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             {/* Sélecteur de variantes */}
             {hasVariantes && (
               <div className="mt-6">
-                <label className="mb-3 block font-titre text-encre">
+                <label className="mb-4 block font-titre text-encre">
                   Couleur / Motif : <span className="font-corps font-normal text-encre/70">{varianteSelectionnee?.nom || "Sélectionne une option"}</span>
                 </label>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-4">
                   {produit.variantes!.map((variante) => (
                     <button
                       key={variante.id}
@@ -243,8 +243,8 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             )}
 
             {/* Description (déplacée sous les options de couleurs) */}
-            <div className="mt-8 border-t border-encre/10 pt-8">
-              <h2 className="mb-4 font-titre text-xl text-encre">Description</h2>
+            <div className="mt-10 border-t border-encre/10 pt-10">
+              <h2 className="mb-4 font-titre text-2xl text-encre">Description</h2>
               <div className="max-w-[65ch] whitespace-pre-line font-corps text-[17px] leading-[1.65] text-encre/80">
                 {produit.description}
               </div>
@@ -258,7 +258,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
                     <Link
                       key={tag}
                       href={`/boutique?recherche=${encodeURIComponent(tag)}`}
-                      className="rounded-full bg-lichen/10 px-3 py-1 text-xs text-lichen transition-colors hover:bg-lichen/20"
+                      className="rounded-[4px] bg-lichen/10 px-3 py-1 text-xs text-lichen transition-colors hover:bg-lichen/20"
                     >
                       #{tag}
                     </Link>
@@ -286,7 +286,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             </p>
 
             {/* Prix */}
-            <p className="mb-6 font-titre text-3xl font-semibold text-framboise">
+            <p className="mb-6 font-titre text-[36px] font-semibold text-framboise">
               {formatPrice(produit.prix, produit.devise)}
             </p>
 
@@ -316,7 +316,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             {/* Anciennes options de couleur */}
             {!hasVariantes && produit.options.couleurs.length > 0 && produit.options.couleurs[0] && (
               <div className="mb-6">
-                <label className="mb-3 block font-titre text-encre">
+                <label className="mb-4 block font-titre text-encre">
                   Couleur : <span className="font-corps font-normal text-encre/70">{couleurSelectionnee}</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -336,7 +336,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             {/* Sélecteur de taille */}
             {produit.options.tailles.length > 0 && produit.options.tailles[0] && (
               <div className="mb-6">
-                <label className="mb-3 block font-titre text-encre">
+                <label className="mb-4 block font-titre text-encre">
                   Taille : <span className="font-corps font-normal text-encre/70">{tailleSelectionnee}</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -358,7 +358,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
               <div className="mb-6 space-y-6">
                 {produit.accessoires!.map((accessoire) => (
                   <div key={accessoire.id} className="border border-encre/10 bg-surface p-4">
-                    <label className="mb-3 block font-titre text-encre">
+                    <label className="mb-4 block font-titre text-encre">
                       {accessoire.nom}
                       {accessoire.obligatoire && <span className="ml-1 text-framboise">*</span>}
                       {accessoiresSelectionnes.has(accessoire.id) && (
@@ -368,9 +368,9 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
                       )}
                     </label>
                     {accessoire.description && (
-                      <p className="mb-3 font-corps text-sm text-encre/70">{accessoire.description}</p>
+                      <p className="mb-4 font-corps text-sm text-encre/70">{accessoire.description}</p>
                     )}
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-4">
                       {accessoire.variantes.map((variante) => {
                         const isSelected = accessoiresSelectionnes.get(accessoire.id)?.id === variante.id;
                         return (
@@ -403,7 +403,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
 
             {/* Message d'erreur */}
             {showError && (
-              <div className="mb-4 flex items-center gap-3 border border-framboise/30 bg-framboise/10 p-4">
+              <div className="mb-4 flex items-center gap-4 border border-framboise/30 bg-framboise/10 p-4">
                 <AlertCircle className="h-5 w-5 flex-shrink-0 text-framboise" />
                 <p className="text-sm text-framboise">
                   Choisis toutes les options requises avant d’ajouter au panier.
@@ -413,7 +413,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
 
             {/* Quantité */}
             <div className="mb-6">
-              <label className="mb-3 block font-titre text-encre">Quantité</label>
+              <label className="mb-4 block font-titre text-encre">Quantité</label>
               <QuantitySelector
                 value={quantite}
                 onChange={setQuantite}
@@ -428,7 +428,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
             </div>
 
             {/* Boutons d'action */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               <button
                 type="button"
                 onClick={handleAjouterClick}
@@ -461,7 +461,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
 
             {/* Dimensions (sous la section panier) */}
             {produit.dimensions && (
-              <div className="mt-8 border-t border-encre/10 pt-8">
+              <div className="mt-10 border-t border-encre/10 pt-10">
                 <ProductDimensions dimensions={produit.dimensions} />
               </div>
             )}
@@ -481,7 +481,7 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-encre/50 p-4">
           <div className="w-full max-w-md rounded-[4px] bg-surface p-6">
             <div className="mb-6 flex items-center justify-between">
-              <h3 className="font-titre text-xl text-encre">Confirmer ta sélection</h3>
+              <h3 className="font-titre text-2xl text-encre">Confirmer ta sélection</h3>
               <button
                 onClick={() => setShowConfirmation(false)}
                 className="p-2 text-encre/70 transition-colors hover:text-encre"
@@ -542,13 +542,13 @@ export default function ProduitClient({ produit }: ProduitClientProps) {
               {/* Quantité et prix */}
               <div className="flex items-center justify-between border-t border-encre/10 pt-4">
                 <span className="text-encre/70">Quantité : {quantite}</span>
-                <span className="font-titre text-xl font-semibold text-framboise">
+                <span className="font-titre text-2xl font-semibold text-framboise">
                   {formatPrice(produit.prix * quantite, produit.devise)}
                 </span>
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex gap-4">
               <button
                 type="button"
                 onClick={() => setShowConfirmation(false)}

@@ -3,7 +3,7 @@ import Button from "@/components/Button";
 
 export default function NotFound() {
   return (
-    <div className="min-h-[60vh] bg-fond py-14 font-corps md:py-24">
+    <div className="min-h-[60vh] bg-fond py-16 font-corps md:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-16">
         <div className="max-w-[65ch]">
           {/* Annotation de marge, comme sur un patron. */}

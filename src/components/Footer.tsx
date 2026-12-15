@@ -33,7 +33,7 @@ export default function Footer() {
 
           {/* Navigation */}
           <nav aria-label="Pied de page" className="md:col-span-3">
-            <h2 className="mb-4 font-titre text-xl text-fond">Navigation</h2>
+            <h2 className="mb-4 font-titre text-2xl text-fond">Navigation</h2>
             <ul className="space-y-2">
               <li>
                 <Link href="/boutique" className={lien}>
@@ -57,7 +57,7 @@ export default function Footer() {
 
           {/* Contact */}
           <div className="md:col-span-3">
-            <h2 className="mb-4 font-titre text-xl text-fond">Contact</h2>
+            <h2 className="mb-4 font-titre text-2xl text-fond">Contact</h2>
             <ul className="space-y-2">
               <li>
                 {/* <wbr /> : l'adresse passe à la ligne avant le « @ » plutôt qu'au milieu d'un mot. */}

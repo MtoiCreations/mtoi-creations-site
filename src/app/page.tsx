@@ -19,7 +19,7 @@ export default async function Home() {
     <>
       {/* Héros */}
       <section className="bg-surface">
-        <div className="container-custom py-14 md:py-24">
+        <div className="container-custom py-16 md:py-24">
           <div className="md:grid md:grid-cols-12 md:gap-x-16 md:items-center">
             <div className="text-center md:col-span-7 md:text-left">
               <h1 className="mb-6 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
@@ -48,7 +48,7 @@ export default async function Home() {
       {/* Valeurs */}
       <section className="border-t border-dashed border-encre/25">
         <div className="container-custom py-6">
-          <div className="flex flex-wrap items-center justify-center gap-3 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-center">
             <span className="font-titre text-[14px] text-encre/70">Fabriqué à Granby</span>
             <span className="font-titre text-[14px] text-encre/70">·</span>
             <span className="font-titre text-[14px] text-encre/70">Lavable et réutilisable</span>
@@ -60,7 +60,7 @@ export default async function Home() {
 
       {/* Catégories */}
       <section className="bg-surface">
-        <div className="container-custom py-14 md:py-24">
+        <div className="container-custom py-16 md:py-24">
           <div className="mb-10 max-w-[65ch] md:mb-16">
             <h2 className="mb-4 font-titre text-[28px] font-semibold leading-[1.15] text-encre md:text-[36px]">
               Par besoin
@@ -70,7 +70,7 @@ export default async function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-10">
             {categories.map((categorie) => (
               <CategoryCard key={categorie.id} categorie={categorie} />
             ))}
@@ -80,7 +80,7 @@ export default async function Home() {
 
       {/* Nouveautés / Produits en vedette */}
       <section className="border-t border-dashed border-encre/25 bg-surface">
-        <div className="container-custom py-14 md:py-24">
+        <div className="container-custom py-16 md:py-24">
           <div className="mb-10 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
             <div className="max-w-[65ch]">
               <h2 className="mb-4 font-titre text-[28px] font-semibold leading-[1.15] text-encre md:text-[36px]">
@@ -95,7 +95,7 @@ export default async function Home() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
             {produitsTyped.slice(0, 6).map((produit, index) => (
               <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
             ))}
@@ -105,7 +105,7 @@ export default async function Home() {
 
       {/* Section À propos */}
       <section className="border-t border-dashed border-encre/25 bg-surface">
-        <div className="container-custom py-14 md:py-24">
+        <div className="container-custom py-16 md:py-24">
           <div className="max-w-[65ch]">
             <h2 className="mb-6 font-titre text-[28px] font-semibold leading-[1.15] text-encre md:text-[36px]">
               Une couturière, une table, des pièces qui durent
@@ -123,7 +123,7 @@ export default async function Home() {
                 particulière, écris-moi.
               </p>
             </div>
-            <div className="mt-8">
+            <div className="mt-10">
               <Link href="/contact" className={linkSecondary}>
                 En savoir plus
               </Link>

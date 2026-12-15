@@ -39,9 +39,9 @@ export default function ProductReviews({ avis }: ProductReviewsProps) {
   const moyenneNote = avis.reduce((acc, a) => acc + a.note, 0) / avis.length;
 
   return (
-    <div className="mt-8 border-t border-encre/10 pt-8">
+    <div className="mt-10 border-t border-encre/10 pt-10">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="font-titre text-xl text-encre">Avis clients</h2>
+        <h2 className="font-titre text-2xl text-encre">Avis clients</h2>
         <div className="flex items-center gap-2">
           <StarRating note={Math.round(moyenneNote)} />
           <span className="text-sm text-encre/70">

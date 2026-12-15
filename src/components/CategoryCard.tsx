@@ -38,7 +38,7 @@ export default function CategoryCard({ categorie }: CategoryCardProps) {
             {categorie.description}
           </p>
         )}
-        <span className="mt-3 font-titre text-sm text-safran">Découvrir</span>
+        <span className="mt-4 font-titre text-sm text-safran">Découvrir</span>
       </div>
     </Link>
   );

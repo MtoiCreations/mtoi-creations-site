@@ -23,7 +23,7 @@ function ConfirmationContent() {
 
   if (!sessionId) {
     return (
-      <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+      <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-16">
           <div className="max-w-[65ch]">
             <h1 className="mb-4 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
@@ -42,7 +42,7 @@ function ConfirmationContent() {
   }
 
   return (
-    <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+    <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-16">
         <div className="max-w-2xl">
           {/* Succès */}
@@ -58,7 +58,7 @@ function ConfirmationContent() {
 
           {/* Confirmation */}
           <div className="mb-10 border border-encre/10 bg-surface p-6">
-            <h2 className="mb-6 font-titre text-xl text-encre">
+            <h2 className="mb-6 font-titre text-2xl text-encre">
               Ta commande est confirmée
             </h2>
 
@@ -129,7 +129,7 @@ function ConfirmationContent() {
 export default function ConfirmationPage() {
   return (
     <Suspense fallback={
-      <div className="flex min-h-screen items-center justify-center bg-fond py-14 font-corps md:py-24">
+      <div className="flex min-h-screen items-center justify-center bg-fond py-16 font-corps md:py-24">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-framboise border-t-transparent"></div>
           <p className="text-encre/70">Chargement...</p>

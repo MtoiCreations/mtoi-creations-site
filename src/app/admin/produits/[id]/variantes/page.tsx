@@ -366,13 +366,13 @@ export default function VariantesPage() {
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
         {/* Message d'erreur */}
         {error && (
-          <div className="border border-erreur/30 bg-erreur/10 text-erreur px-4 py-3 rounded-lg text-sm">
+          <div className="border border-erreur/30 bg-erreur/10 text-erreur px-4 py-3 rounded-[4px] text-sm">
             {error}
           </div>
         )}
 
         {/* Section Variantes du produit */}
-        <section className="bg-surface rounded-xl p-4 shadow-sm">
+        <section className="bg-surface border border-encre/10 p-4">
           <h2 className="font-titre text-lg text-encre mb-4 flex items-center gap-2">
             <GripVertical className="w-5 h-5 text-encre/65" />
             Variantes de couleur
@@ -386,9 +386,9 @@ export default function VariantesPage() {
             {variantes.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center gap-3 p-3 bg-fond rounded-lg"
+                className="flex items-center gap-3 p-3 bg-fond rounded-[4px]"
               >
-                <div className="w-16 h-16 rounded-lg overflow-hidden bg-surface flex-shrink-0">
+                <div className="w-16 h-16 rounded-[4px] overflow-hidden bg-surface flex-shrink-0">
                   <img
                     src={v.photo}
                     alt={v.nom}
@@ -400,7 +400,7 @@ export default function VariantesPage() {
                 </div>
                 <button
                   onClick={() => handleDeleteVariante(v.id)}
-                  className="p-2 text-encre/65 hover:text-red-500 transition-colors"
+                  className="p-2 text-encre/65 hover:text-erreur transition-colors"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
@@ -415,7 +415,7 @@ export default function VariantesPage() {
               {/* Upload photo */}
               <div
                 onClick={() => !uploading && fileInputRef.current?.click()}
-                className={`w-20 h-20 border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer transition-colors flex-shrink-0 ${
+                className={`w-20 h-20 border-2 border-dashed rounded-[4px] flex items-center justify-center cursor-pointer transition-colors flex-shrink-0 ${
                   newVariantePhoto
                     ? "border-framboise"
                     : "border-encre/25 hover:border-framboise"
@@ -427,7 +427,7 @@ export default function VariantesPage() {
                   <img
                     src={newVariantePhoto}
                     alt="Preview"
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-cover rounded-[4px]"
                   />
                 ) : (
                   <ImageIcon className="w-6 h-6 text-encre/65" />
@@ -448,12 +448,12 @@ export default function VariantesPage() {
                   value={newVarianteNom}
                   onChange={(e) => setNewVarianteNom(e.target.value)}
                   placeholder="Nom (ex: Rouge carroté)"
-                  className="flex-1 px-3 py-2 border border-encre/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-framboise"
+                  className="flex-1 px-3 py-2 border border-encre/25 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-framboise"
                 />
                 <button
                   onClick={handleAddVariante}
                   disabled={!newVarianteNom.trim() || !newVariantePhoto || saving}
-                  className="px-4 py-2 bg-safran text-encre rounded-lg hover:bg-safran/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 bg-safran text-encre rounded-[4px] hover:bg-safran/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
                 </button>
@@ -463,7 +463,7 @@ export default function VariantesPage() {
         </section>
 
         {/* Section Accessoires */}
-        <section className="bg-surface rounded-xl p-4 shadow-sm">
+        <section className="bg-surface border border-encre/10 p-4">
           <h2 className="font-titre text-lg text-encre mb-4 flex items-center gap-2">
             <Package className="w-5 h-5 text-encre/65" />
             Accessoires inclus
@@ -477,7 +477,7 @@ export default function VariantesPage() {
             {accessoires.map((acc) => (
               <div
                 key={acc.id}
-                className="border border-encre/25 rounded-lg overflow-hidden"
+                className="border border-encre/25 rounded-[4px] overflow-hidden"
               >
                 {/* Header accessoire */}
                 <div className="flex items-center gap-3 p-3 bg-fond">
@@ -489,7 +489,7 @@ export default function VariantesPage() {
                   </div>
                   <button
                     onClick={() => handleDeleteAccessoire(acc.id)}
-                    className="p-2 text-encre/65 hover:text-red-500 transition-colors"
+                    className="p-2 text-encre/65 hover:text-erreur transition-colors"
                   >
                     <Trash2 className="w-5 h-5" />
                   </button>
@@ -500,7 +500,7 @@ export default function VariantesPage() {
                   {acc.variantes.map((v) => (
                     <div
                       key={v.id}
-                      className="flex items-center gap-3 p-2 bg-fond rounded-lg"
+                      className="flex items-center gap-3 p-2 bg-fond rounded-[4px]"
                     >
                       <div className="w-12 h-12 rounded overflow-hidden bg-surface flex-shrink-0">
                         <img
@@ -512,7 +512,7 @@ export default function VariantesPage() {
                       <p className="flex-1 text-sm">{v.nom}</p>
                       <button
                         onClick={() => handleDeleteAccVariante(acc.id, v.id)}
-                        className="p-1 text-encre/65 hover:text-red-500"
+                        className="p-1 text-encre/65 hover:text-erreur"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -595,12 +595,12 @@ export default function VariantesPage() {
                 value={newAccNom}
                 onChange={(e) => setNewAccNom(e.target.value)}
                 placeholder="Nom de l'accessoire (ex: Pochette imperméable)"
-                className="flex-1 px-3 py-2 border border-encre/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-framboise"
+                className="flex-1 px-3 py-2 border border-encre/25 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-framboise"
               />
               <button
                 onClick={handleAddAccessoire}
                 disabled={!newAccNom.trim() || saving}
-                className="px-4 py-2 bg-safran text-encre rounded-lg hover:bg-safran/90 disabled:opacity-50"
+                className="px-4 py-2 bg-safran text-encre rounded-[4px] hover:bg-safran/90 disabled:opacity-50"
               >
                 {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : "Ajouter"}
               </button>

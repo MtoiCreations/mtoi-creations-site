@@ -104,7 +104,7 @@ export default function PanierPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+      <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-16">
           {blocAvis}
           <div className="max-w-[65ch]">
@@ -125,7 +125,7 @@ export default function PanierPage() {
   }
 
   return (
-    <div className="min-h-screen bg-fond py-14 font-corps md:py-24">
+    <div className="min-h-screen bg-fond py-16 font-corps md:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-16">
         <h1 className="mb-10 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
           Ton panier
@@ -178,7 +178,7 @@ export default function PanierPage() {
           {/* Récapitulatif */}
           <div className="lg:col-span-1">
             <div className="border border-encre/10 bg-surface p-6 lg:sticky lg:top-24">
-              <h2 className="mb-6 font-titre text-xl text-encre">Récapitulatif</h2>
+              <h2 className="mb-6 font-titre text-2xl text-encre">Récapitulatif</h2>
 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -204,7 +204,7 @@ export default function PanierPage() {
                 )}
 
                 <div className="mt-4 flex items-center justify-between border-t border-encre/10 pt-4">
-                  <span className="font-titre text-lg text-encre">Total</span>
+                  <span className="font-titre text-[17px] text-encre">Total</span>
                   <span className="font-titre text-2xl font-semibold text-framboise">
                     {formatPrice(total)}
                   </span>

@@ -17,7 +17,7 @@ export default function ProductDimensions({ dimensions }: ProductDimensionsProps
 
   return (
     <div className="border border-encre/10 bg-surface p-4">
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-4 flex items-center gap-2">
         <Ruler className="h-5 w-5 text-framboise" />
         <span className="font-titre text-encre">Dimensions</span>
       </div>

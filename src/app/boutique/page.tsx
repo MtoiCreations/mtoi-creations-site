@@ -38,7 +38,7 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-fond py-14 md:py-24">
+    <div className="min-h-screen bg-fond py-16 md:py-24">
       <div className="container-custom">
         {/* En-tête */}
         <div className="mb-10 max-w-[65ch] md:mb-16">
@@ -57,7 +57,7 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
           <div>
             {/* Résultats de recherche */}
             {params.recherche && (
-              <p className="mb-8 font-corps text-[17px] text-encre/80">
+              <p className="mb-10 font-corps text-[17px] text-encre/80">
                 Résultats pour «{" "}
                 <span className="font-medium text-encre">{params.recherche}</span>{" "}
                 » ({produitsFiltres.length} produit{produitsFiltres.length > 1 ? "s" : ""})
@@ -66,7 +66,7 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
 
             {/* Grille de produits */}
             {produitsFiltres.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-10 xl:grid-cols-3">
                 {produitsFiltres.map((produit, index) => (
                   <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
                 ))}

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatPrice } from "@/lib/utils";
+import { CLASSES_STATUT } from "@/lib/statutsCommande";
 import {
   ArrowLeft,
   Package,
@@ -58,13 +59,13 @@ interface Commande {
 }
 
 const statuts = [
-  { value: "en_attente", label: "En attente", icon: Clock, color: "text-amber-600 bg-amber-50" },
-  { value: "payee", label: "Payée", icon: CreditCard, color: "text-green-600 bg-green-50" },
-  { value: "en_production", label: "En production", icon: Package, color: "text-blue-600 bg-blue-50" },
-  { value: "prete", label: "Prête", icon: Package, color: "text-purple-600 bg-purple-50" },
-  { value: "expediee", label: "Expédiée", icon: Truck, color: "text-indigo-600 bg-indigo-50" },
-  { value: "livree", label: "Livrée", icon: CheckCircle, color: "text-green-700 bg-green-100" },
-  { value: "annulee", label: "Annulée", icon: XCircle, color: "text-red-600 bg-red-50" },
+  { value: "en_attente", label: "En attente", icon: Clock, color: CLASSES_STATUT.en_attente },
+  { value: "payee", label: "Payée", icon: CreditCard, color: CLASSES_STATUT.payee },
+  { value: "en_production", label: "En production", icon: Package, color: CLASSES_STATUT.en_production },
+  { value: "prete", label: "Prête", icon: Package, color: CLASSES_STATUT.prete },
+  { value: "expediee", label: "Expédiée", icon: Truck, color: CLASSES_STATUT.expediee },
+  { value: "livree", label: "Livrée", icon: CheckCircle, color: CLASSES_STATUT.livree },
+  { value: "annulee", label: "Annulée", icon: XCircle, color: CLASSES_STATUT.annulee },
 ];
 
 const transporteurs = [
@@ -197,7 +198,7 @@ export default function CommandesAdminPage() {
         <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setFilter("tous")}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+            className={`px-4 py-2 rounded-[4px] text-sm font-medium transition-colors ${
               filter === "tous"
                 ? "bg-framboise text-fond"
                 : "bg-surface text-encre/70 hover:bg-fond"
@@ -209,7 +210,7 @@ export default function CommandesAdminPage() {
             <button
               key={s.value}
               onClick={() => setFilter(s.value)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-[4px] text-sm font-medium transition-colors ${
                 filter === s.value
                   ? "bg-framboise text-fond"
                   : "bg-surface text-encre/70 hover:bg-fond"
@@ -223,7 +224,7 @@ export default function CommandesAdminPage() {
         {/* Liste des commandes */}
         <div className="space-y-4">
           {filteredCommandes.length === 0 ? (
-            <div className="bg-surface rounded-card p-8 text-center">
+            <div className="bg-surface p-8 text-center">
               <Package className="h-12 w-12 text-encre/65 mx-auto mb-4" />
               <p className="text-encre/70">Aucune commande trouvée</p>
             </div>
@@ -236,7 +237,7 @@ export default function CommandesAdminPage() {
               return (
                 <div
                   key={commande.id}
-                  className="bg-surface rounded-card shadow-soft overflow-hidden"
+                  className="bg-surface border border-encre/10 overflow-hidden"
                 >
                   {/* En-tête de commande */}
                   <div
@@ -245,7 +246,7 @@ export default function CommandesAdminPage() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4">
-                        <div className={`p-2 rounded-lg ${statutInfo.color}`}>
+                        <div className={`p-2 rounded-[4px] ${statutInfo.color}`}>
                           <StatutIcon className="h-5 w-5" />
                         </div>
                         <div>
@@ -311,7 +312,7 @@ export default function CommandesAdminPage() {
                       {/* Articles */}
                       <div>
                         <h3 className="font-titre font-medium text-encre mb-2">Articles</h3>
-                        <div className="bg-fond rounded-lg p-3 space-y-2">
+                        <div className="bg-fond rounded-[4px] p-3 space-y-2">
                           {commande.articles.map((item, idx) => (
                             <div
                               key={idx}
@@ -348,7 +349,7 @@ export default function CommandesAdminPage() {
                       {commande.note && (
                         <div>
                           <h3 className="font-titre font-medium text-encre mb-2">Note du client</h3>
-                          <p className="text-sm text-encre/70 bg-amber-50 p-3 rounded-lg">
+                          <p className="border-l-4 border-safran bg-surface p-4 text-sm text-encre/80">
                             {commande.note}
                           </p>
                         </div>
@@ -412,7 +413,7 @@ function CommandeStatutForm({
             key={s.value}
             onClick={() => setNewStatut(s.value)}
             disabled={updating}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+            className={`px-3 py-2 rounded-[4px] text-sm font-medium transition-colors flex items-center gap-2 ${
               newStatut === s.value
                 ? s.color + " ring-2 ring-offset-2 ring-current"
                 : "bg-fond text-encre/70 hover:bg-encre/10"
@@ -425,7 +426,7 @@ function CommandeStatutForm({
       </div>
 
       {showExpeditionFields && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-fond rounded-lg">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-fond rounded-[4px]">
           <div>
             <label className="block text-sm font-medium text-encre mb-1">
               Transporteur
@@ -433,7 +434,7 @@ function CommandeStatutForm({
             <select
               value={transporteur}
               onChange={(e) => setTransporteur(e.target.value)}
-              className="w-full px-3 py-2 border border-encre/25 rounded-button bg-surface"
+              className="w-full px-3 py-2 border border-encre/25 rounded-[4px] bg-surface"
             >
               <option value="">Sélectionner...</option>
               {transporteurs.map((t) => (
@@ -452,14 +453,14 @@ function CommandeStatutForm({
               value={numeroSuivi}
               onChange={(e) => setNumeroSuivi(e.target.value)}
               placeholder="Ex: 1234567890"
-              className="w-full px-3 py-2 border border-encre/25 rounded-button"
+              className="w-full px-3 py-2 border border-encre/25 rounded-[4px]"
             />
           </div>
         </div>
       )}
 
       {hasChanges && (
-        <div className="flex items-center justify-between p-4 bg-framboise/5 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-framboise/5 rounded-[4px]">
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -489,7 +490,7 @@ function CommandeStatutForm({
               onUpdate(commande.id, newStatut, numeroSuivi, transporteur, envoyerEmail, paiementNonConfirme);
             }}
             disabled={updating}
-            className="px-4 py-2 bg-safran text-encre rounded-button font-medium hover:bg-safran/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="px-4 py-2 bg-safran text-encre rounded-[4px] font-medium hover:bg-safran/90 transition-colors disabled:opacity-50 flex items-center gap-2"
           >
             {updating ? (
               <>

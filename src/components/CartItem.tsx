@@ -50,7 +50,7 @@ export default function CartItem({ item, index }: CartItemProps) {
       <div className="min-w-0 flex-1">
         <Link
           href={`/produit/${produit.id}`}
-          className="line-clamp-1 font-titre text-lg text-encre transition-colors hover:text-framboise"
+          className="line-clamp-1 font-titre text-[17px] text-encre transition-colors hover:text-framboise"
         >
           {produit.nom}
         </Link>
@@ -76,7 +76,7 @@ export default function CartItem({ item, index }: CartItemProps) {
           )}
         </div>
 
-        <p className="mt-2 font-titre text-lg text-framboise">
+        <p className="mt-2 font-titre text-[17px] text-framboise">
           {formatPrice(produit.prix, produit.devise)}
         </p>
 
@@ -105,7 +105,7 @@ export default function CartItem({ item, index }: CartItemProps) {
           max={maxQuantite}
         />
 
-        <p className="w-28 text-right font-titre text-lg text-encre">
+        <p className="w-28 text-right font-titre text-[17px] text-encre">
           {formatPrice(produit.prix * quantite, produit.devise)}
         </p>
 

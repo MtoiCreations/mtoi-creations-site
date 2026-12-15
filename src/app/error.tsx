@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import Button from "@/components/Button";
 
 export default function Error({
   error,
@@ -15,27 +16,25 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-cream-light flex items-center justify-center px-4">
-      <div className="text-center max-w-md">
-        <h1 className="font-serif text-4xl text-primary mb-4">
-          Une erreur est survenue
-        </h1>
-        <p className="text-text-secondary mb-8">
-          Désolé, quelque chose s&apos;est mal passé. Veuillez réessayer.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <button
-            onClick={() => reset()}
-            className="px-6 py-3 bg-secondary text-white rounded-button hover:bg-secondary/90 transition-colors"
-          >
-            Réessayer
-          </button>
-          <Link
-            href="/"
-            className="px-6 py-3 border border-secondary text-secondary rounded-button hover:bg-secondary/10 transition-colors"
-          >
-            Retour à l&apos;accueil
-          </Link>
+    <div className="min-h-[60vh] bg-fond py-16 font-corps md:py-24">
+      <div className="mx-auto max-w-7xl px-6 lg:px-16">
+        <div className="max-w-[65ch]">
+          <h1 className="mb-4 font-titre text-[36px] font-semibold leading-[1.05] text-encre md:text-[56px]">
+            Une erreur est survenue
+          </h1>
+          <p className="mb-10 text-[17px] leading-[1.65] text-encre/80">
+            Désolée, quelque chose s&apos;est mal passé. Tu peux réessayer ou revenir à l&apos;accueil.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Button size="lg" onClick={() => reset()}>
+              Réessayer
+            </Button>
+            <Link href="/">
+              <Button variant="outline" size="lg">
+                Retour à l&apos;accueil
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     </div>
