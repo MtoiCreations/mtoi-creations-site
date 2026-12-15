@@ -33,6 +33,14 @@ export const categories: Categorie[] = [
   },
 ];
 
+// Sous-catégories proposées dans la navigation : une sous-catégorie seule dans sa
+// catégorie n'ajoute qu'un clic (elle contient les mêmes produits), on ne l'affiche
+// qu'à partir de deux. Les données restent intactes pour l'admin et les produits.
+export function sousCategoriesVisibles(cat: Categorie): NonNullable<Categorie["sousCategories"]> {
+  const sousCats = cat.sousCategories ?? [];
+  return sousCats.length >= 2 ? sousCats : [];
+}
+
 export function getCategorieBySlug(slug: string): Categorie | undefined {
   return categories.find((cat) => cat.slug === slug);
 }

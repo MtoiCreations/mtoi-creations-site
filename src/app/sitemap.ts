@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next";
 import { getProduits } from "@/lib/supabase";
-import { categories } from "@/data/categories";
+import { categories, sousCategoriesVisibles } from "@/data/categories";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://mtoicreations.com";
@@ -37,16 +37,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
     ];
 
-    if (cat.sousCategories) {
-      cat.sousCategories.forEach((sousCat) => {
-        pages.push({
-          url: `${baseUrl}/boutique/${cat.slug}/${sousCat.slug}`,
-          lastModified: new Date(),
-          changeFrequency: "weekly",
-          priority: 0.7,
-        });
+    sousCategoriesVisibles(cat).forEach((sousCat) => {
+      pages.push({
+        url: `${baseUrl}/boutique/${cat.slug}/${sousCat.slug}`,
+        lastModified: new Date(),
+        changeFrequency: "weekly",
+        priority: 0.7,
       });
-    }
+    });
 
     return pages;
   });

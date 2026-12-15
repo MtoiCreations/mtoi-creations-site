@@ -1,10 +1,10 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { getProduits } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
 import BoutiqueSidebar from "@/components/BoutiqueSidebar";
-import { categories, getSousCategorieBySlug, getCategorieBySlug } from "@/data/categories";
+import { categories, getSousCategorieBySlug, getCategorieBySlug, sousCategoriesVisibles } from "@/data/categories";
 
 export const revalidate = 60;
 
@@ -30,7 +30,7 @@ export async function generateStaticParams() {
   const params: { categorie: string; sousCategorie: string }[] = [];
 
   categories.forEach((cat) => {
-    cat.sousCategories?.forEach((sousCat) => {
+    sousCategoriesVisibles(cat).forEach((sousCat) => {
       params.push({
         categorie: cat.slug,
         sousCategorie: sousCat.slug,
@@ -51,6 +51,12 @@ export default async function SousCategoriePage({ params }: PageProps) {
     notFound();
   }
 
+  // Sous-catégorie seule dans sa catégorie : même contenu que la catégorie,
+  // les anciens liens mènent donc à la page de la catégorie.
+  if (sousCategoriesVisibles(categorie).length === 0) {
+    permanentRedirect(`/boutique/${categorie.slug}`);
+  }
+
   const { sousCategorie } = result;
 
   const produitsTyped = await getProduits();
@@ -61,7 +67,7 @@ export default async function SousCategoriePage({ params }: PageProps) {
   );
 
   return (
-    <div className="min-h-screen bg-fond py-14 md:py-24">
+    <div className="min-h-screen bg-fond py-16 md:py-24">
       <div className="container-custom">
         {/* Fil d'Ariane */}
         <nav className="mb-6 text-sm">
@@ -108,7 +114,7 @@ export default async function SousCategoriePage({ params }: PageProps) {
           <div>
             {/* Grille de produits */}
             {produitsFiltres.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-10 xl:grid-cols-3">
                 {produitsFiltres.map((produit, index) => (
                   <ProductCard key={produit.id} produit={produit} vedette={index === 0} />
                 ))}

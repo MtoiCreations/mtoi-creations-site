@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/lib/store";
-import { categories } from "@/data/categories";
-import { ShoppingBag, Menu, X, Search, ChevronDown } from "lucide-react";
+import { ShoppingBag, Menu, X, Search } from "lucide-react";
 import AnimatedLogo from "@/components/AnimatedLogo";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const itemCount = useCartStore((state) => state.getItemCount());
@@ -30,54 +28,14 @@ export default function Header() {
           <nav className="hidden md:flex items-center space-x-10">
             <Link
               href="/boutique"
-              className="font-display text-lg md:text-xl text-encre hover:text-framboise transition-colors"
+              className="font-titre text-[17px] font-medium text-encre hover:text-framboise transition-colors"
             >
               Boutique
             </Link>
 
-            {/* Dropdown Catégories */}
-            <div className="relative">
-              <button
-                onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
-                onBlur={() => setTimeout(() => setIsCategoriesOpen(false), 200)}
-                className="flex items-center font-display text-lg md:text-xl text-encre hover:text-framboise transition-colors"
-              >
-                Catégories
-                <ChevronDown
-                  className={`ml-1 h-5 w-5 transition-transform ${
-                    isCategoriesOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {isCategoriesOpen && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-card shadow-medium py-2 animate-fade-in">
-                  {categories.map((cat) => (
-                    <div key={cat.id}>
-                      <Link
-                        href={`/boutique/${cat.slug}`}
-                        className="block px-4 py-2 text-primary hover:bg-cream hover:text-secondary transition-colors font-medium"
-                      >
-                        {cat.nom}
-                      </Link>
-                      {cat.sousCategories?.map((sousCat) => (
-                        <Link
-                          key={sousCat.id}
-                          href={`/boutique/${cat.slug}/${sousCat.slug}`}
-                          className="block px-6 py-2 text-text-secondary hover:bg-cream hover:text-secondary transition-colors text-sm"
-                        >
-                          {sousCat.nom}
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <Link
               href="/contact"
-              className="font-display text-lg md:text-xl text-encre hover:text-framboise transition-colors"
+              className="font-titre text-[17px] font-medium text-encre hover:text-framboise transition-colors"
             >
               Contact
             </Link>
@@ -133,11 +91,12 @@ export default function Header() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher un produit..."
-                className="w-full px-4 py-4 pr-12 border border-cream-dark rounded-button bg-white focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent"
+                className="w-full px-4 py-4 pr-12 border border-encre/25 rounded-[4px] bg-surface text-encre placeholder:text-encre/50 focus:outline-none focus:border-framboise focus:ring-1 focus:ring-framboise"
               />
               <button
                 type="submit"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-secondary"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-encre/70 hover:text-framboise"
+                aria-label="Lancer la recherche"
               >
                 <Search className="h-5 w-5" />
               </button>
@@ -148,44 +107,19 @@ export default function Header() {
 
       {/* Mobile menu */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-cream-dark animate-fade-in">
-          <div className="px-4 py-4 space-y-4">
+        <div className="md:hidden bg-fond border-t border-dashed border-encre/25 animate-fade-in">
+          <div className="px-6 py-4 space-y-2">
             <Link
               href="/boutique"
-              className="block font-display text-lg text-primary hover:text-secondary"
+              className="block py-2 font-titre text-2xl text-encre hover:text-framboise"
               onClick={() => setIsMenuOpen(false)}
             >
               Boutique
             </Link>
 
-            <div className="space-y-2">
-              <p className="font-display text-lg text-primary">Catégories</p>
-              {categories.map((cat) => (
-                <div key={cat.id} className="pl-4">
-                  <Link
-                    href={`/boutique/${cat.slug}`}
-                    className="block py-2 text-text-secondary hover:text-secondary"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    {cat.nom}
-                  </Link>
-                  {cat.sousCategories?.map((sousCat) => (
-                    <Link
-                      key={sousCat.id}
-                      href={`/boutique/${cat.slug}/${sousCat.slug}`}
-                      className="block py-2 pl-4 text-sm text-text-light hover:text-secondary"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {sousCat.nom}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </div>
-
             <Link
               href="/contact"
-              className="block font-display text-lg text-primary hover:text-secondary"
+              className="block py-2 font-titre text-2xl text-encre hover:text-framboise"
               onClick={() => setIsMenuOpen(false)}
             >
               Contact

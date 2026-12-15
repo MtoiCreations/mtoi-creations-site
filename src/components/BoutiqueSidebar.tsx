@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Folder, FolderOpen } from "lucide-react";
-import { categories } from "@/data/categories";
+import { categories, sousCategoriesVisibles } from "@/data/categories";
 import type { Produit } from "@/types";
 
 interface BoutiqueSidebarProps {
@@ -105,9 +105,9 @@ export default function BoutiqueSidebar({
                       {compteCategorie(cat.nom)}
                     </span>
                   </Link>
-                  {ouverte && cat.sousCategories && cat.sousCategories.length > 0 && (
+                  {ouverte && sousCategoriesVisibles(cat).length > 0 && (
                     <ul className="ml-[18px] mt-2 space-y-2 border-l border-encre/15 pl-2">
-                      {cat.sousCategories.map((sousCat) => {
+                      {sousCategoriesVisibles(cat).map((sousCat) => {
                         const sousActive = sousCat.slug === sousCategorieActive;
                         return (
                           <li key={sousCat.id}>
